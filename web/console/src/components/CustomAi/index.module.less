@@ -1,0 +1,508 @@
+.chatAiBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 12px;
+  cursor: pointer;
+  color: #fff;
+  margin-right: 16px;
+  border-radius: 2px;
+  transition: background-color 0.2s;
+  background: rgb(61, 65, 76);
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+  }
+}
+
+.customAiDrawer {
+  :global(.ant-drawer-header) {
+    padding: 0 !important;
+    border-bottom: 1px solid #f0f0f0;
+    background: #ffffff;
+  }
+  :global(.ant-drawer-header-content) {
+    height: 56px;
+  }
+  :global(.ant-drawer-title) {
+    width: 100%;
+    display: flex;
+    align-items: center;
+  }
+  :global(.ant-drawer-body) {
+    padding: 0 !important;
+    overflow: hidden;
+    position: relative;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.resizeHandle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 4px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 10;
+  transition: background-color 0.2s;
+  &:hover {
+    background-color: rgba(22, 119, 255, 0.3);
+  }
+  &:active {
+    background-color: rgba(22, 119, 255, 0.5);
+  }
+}
+
+// ============ 顶部标题栏 ============
+.header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 16px 0 20px;
+  background: #ffffff;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1f1f1f;
+  letter-spacing: 0.2px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.headerBtn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #595959;
+  border-radius: 50% !important;
+  padding: 0 !important;
+
+  &:hover {
+    background: #f2f3f5 !important;
+    color: #1f1f1f !important;
+  }
+
+  :global(.anticon) {
+    font-size: 16px;
+  }
+}
+
+// ============ 对话主体 ============
+.chatBody {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  overflow: hidden;
+  min-height: 0;
+  padding: 20px;
+
+  // 让 Chatbot 自适应填充剩余高度
+  > :global(.t-chatbot),
+  > :global(.t-chat) {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto !important;
+    background: transparent !important;
+  }
+
+  // ===== 消息列表区域:纯白底,无气泡背景 =====
+  :global(.t-chat__list),
+  :global(.t-chat__content),
+  :global(.t-chatbot__content) {
+    background: #ffffff !important;
+  }
+
+  // 助手消息内容,去掉默认气泡背景
+  :global(.t-chat__item--assistant) :global(.t-chat__bubble),
+  :global(.t-chat__item--ai) :global(.t-chat__bubble) {
+    background: transparent !important;
+    box-shadow: none !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  // 用户消息保留淡灰底气泡(可选,跟图中风格保持克制)
+  :global(.t-chat__item--user) :global(.t-chat__bubble) {
+    background: #f5f7fa !important;
+    border-radius: 12px !important;
+  }
+
+  // ===== 消息底部操作条上分隔线 =====
+  :global(.t-chat__actions),
+  :global(.t-chat__action-bar) {
+    border-top: 1px solid #f0f0f0;
+    margin-top: 12px;
+    padding-top: 8px;
+    color: #8a8f99;
+  }
+
+  // ===== Sender(输入框)区域 =====
+  // ChatBot 底部输入框整体外观:浅灰大圆角卡片
+  :global(.t-chat__sender),
+  :global(.t-chat-sender),
+  :global(.t-chatbot__sender) {
+    margin: 8px 16px 4px 16px !important;
+    padding: 12px 14px !important;
+    background: #f5f6f8 !important;
+    border: 1px solid transparent !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+    transition: border-color 0.2s, background 0.2s;
+
+    &:focus-within {
+      background: #ffffff !important;
+      border-color: #c9cdd4 !important;
+    }
+  }
+
+  // 输入框 textarea
+  :global(.t-textarea__inner),
+  :global(.t-chat__sender textarea),
+  :global(.t-chat-sender textarea) {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    resize: none !important;
+    color: #1f1f1f !important;
+    font-size: 14px !important;
+    line-height: 22px !important;
+    padding: 0 !important;
+
+    &::placeholder {
+      color: #a6abb3 !important;
+    }
+  }
+
+  // sender 内底部工具条:左侧模型徽章,右侧上传/发送按钮
+  :global(.t-chat__sender-toolbar),
+  :global(.t-chat-sender__toolbar),
+  :global(.t-chat__sender-footer) {
+    background: transparent !important;
+    padding: 8px 0 0 0 !important;
+    border-top: none !important;
+  }
+
+  // 发送按钮做成深色圆形
+  :global(.t-chat__send-btn),
+  :global(.t-chat-sender__send),
+  :global(.t-chat__sender-send) {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 50% !important;
+    background: #1f1f1f !important;
+    color: #ffffff !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: none !important;
+
+    &:hover {
+      background: #000000 !important;
+    }
+
+    &[disabled],
+    &:disabled {
+      background: #d9d9d9 !important;
+      color: #ffffff !important;
+    }
+  }
+}
+
+// ============ 历史会话面板(通过 antd Dropdown 承载) ============
+// Dropdown 的 overlay 外壳:圆角+阴影,去掉默认 padding
+.historyDropdown {
+  :global(.ant-dropdown-menu) {
+    padding: 0 !important;
+    border-radius: 12px !important;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12) !important;
+    border: 1px solid #e5e6eb;
+  }
+}
+
+.historyPanel {
+  width: 300px;
+  min-height: 420px;
+  max-height: 420px;
+  background: #ffffff;
+  box-shadow: 0 3px 6px -4px #0000001f, 0 6px 16px #00000014, 0 9px 28px 8px #0000000d;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.historyHeader {
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #f0f0f0;
+  background: #fafafa;
+}
+
+.historyTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f1f1f;
+}
+
+.historyCount {
+  font-size: 12px;
+  color: #8a8f99;
+}
+
+.historyList {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 6px 0;
+}
+
+.historyItem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background: #f2f3f5;
+
+    .historyItemActions {
+      opacity: 1;
+    }
+
+    .historyItemTime {
+      opacity: 0;
+    }
+  }
+}
+
+// 当前选中的会话:文字变蓝
+.historyItemActive {
+  .historyItemTitle {
+    color: #1677ff;
+    font-weight: 500;
+  }
+}
+
+// 编辑态:轻蓝底,始终显示操作按钮,鼠标恢复默认样式
+.historyItemEditing {
+  background: #eef4ff !important;
+  cursor: default;
+
+  .historyItemActions {
+    opacity: 1;
+  }
+
+  .historyItemTime {
+    display: none;
+  }
+}
+
+.historyItemActions {
+  position: absolute !important;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.historyItemIconBtn {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  color: #1677ff !important;
+  border-radius: 4px !important;
+
+  &:hover {
+    background: rgba(22, 119, 255, 0.1) !important;
+    color: #1677ff !important;
+  }
+
+  :global(.anticon) {
+    font-size: 14px;
+  }
+}
+
+.historyItemInput {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.historyItemTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  color: #1f1f1f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.historyItemTime {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: #a6abb3;
+  transition: opacity 0.15s;
+}
+
+// 删除图标 hover 变红
+.historyItemDelete {
+  &:hover {
+    background: rgba(245, 63, 63, 0.1) !important;
+    color: #f53f3f !important;
+  }
+}
+
+// ============ AI 消息底部反馈操作栏(点赞/点踩,通过 slot=actionbar 插入) ============
+.msgFeedback {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0 0 0;
+}
+
+.msgFeedbackBtn {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  color: #86909c !important;
+  border-radius: 6px !important;
+
+  &:hover {
+    background: rgba(22, 119, 255, 0.08) !important;
+    color: #1677ff !important;
+  }
+
+  :global(.anticon) {
+    font-size: 15px;
+  }
+}
+
+// 已点赞:蓝色高亮
+.msgFeedbackBtnLiked {
+  color: #1677ff !important;
+  background: rgba(22, 119, 255, 0.1) !important;
+}
+
+// 已点踩:红色高亮
+.msgFeedbackBtnDisliked {
+  color: #f53f3f !important;
+  background: rgba(245, 63, 63, 0.1) !important;
+
+  &:hover {
+    background: rgba(245, 63, 63, 0.15) !important;
+    color: #f53f3f !important;
+  }
+}
+
+// ---------- 「点踩并反馈」按钮的 CTA(Call To Action)强化态 ----------
+// 场景:未点踩、未点赞、未提交中时才使用;通过图标+文字双通道传达可点击含义
+// 关键点:
+// 1) 由原来的固定宽度小方按钮变成"胶囊状"文字按钮,自适应宽度、内嵌"反馈"文案
+// 2) 静态就带轻微背景/边框,与"复制/点赞"两个纯图标按钮区分开,强调"可以给我们提建议"
+// 3) hover 时颜色加深并上移 1px,增强可点感
+.msgFeedbackDislikeCta {
+  width: auto !important;
+  min-width: 28px !important;
+  padding: 0 10px !important;
+  gap: 4px;
+  color: #ed7b2f !important;
+  background: rgba(237, 123, 47, 0.08) !important;
+  border: 1px dashed rgba(237, 123, 47, 0.4) !important;
+  font-size: 12px;
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    color: #d25f00 !important;
+    background: rgba(237, 123, 47, 0.16) !important;
+    border-color: rgba(237, 123, 47, 0.7) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(237, 123, 47, 0.18);
+  }
+
+  :global(.anticon) {
+    font-size: 14px;
+  }
+}
+
+// CTA 内文字标签的容器,便于控制间距
+.msgFeedbackBtnLabel {
+  display: inline-block;
+  line-height: 1;
+  font-weight: 500;
+}
+
+// ---------- 首次引导脉冲动画 ----------
+// 场景:同一会话内第一条 AI 消息 actionbar 出现时,给 CTA 按钮做一次持续 4.5s 的脉冲提示,
+// 引导用户注意到"这里可以反馈";用 localStorage 记忆,只在整个应用生命周期内引导一次
+.msgFeedbackPulse {
+  animation: msgFeedbackPulseKf 1.5s ease-in-out 0s 3;
+}
+
+@keyframes msgFeedbackPulseKf {
+  0% {
+    box-shadow: 0 0 0 0 rgba(237, 123, 47, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(237, 123, 47, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(237, 123, 47, 0);
+  }
+}
+
+// 点踩反馈弹窗
+.dislikePopover {
+  width: 320px;
+  padding: 4px 2px;
+
+  .dislikePopoverTitle {
+    font-size: 13px;
+    font-weight: 500;
+    color: #1f1f1f;
+    margin-bottom: 8px;
+  }
+
+  .dislikePopoverFooter {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 10px;
+  }
+}

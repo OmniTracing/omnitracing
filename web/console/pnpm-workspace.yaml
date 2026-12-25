@@ -1,0 +1,7 @@
+nodeLinker: hoisted
+allowBuilds:
+  esbuild: true
+overrides:
+  "@lezer/css": "0.15.2"
+  "@lezer/common": "0.15.12"
+  "@lezer/lr": "0.15.8"

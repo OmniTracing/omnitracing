@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.omnitracing.alerthub.repository.mapper.FlappingRuleMapper">
+
+    <resultMap id="BaseResultMap" type="io.omnitracing.alerthub.repository.domain.FlappingRulePO">
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="group_id" jdbcType="INTEGER" property="groupId"/>
+        <result column="in_min" jdbcType="INTEGER" property="inMinutes"/>
+        <result column="max_changes" jdbcType="INTEGER" property="maxChanges"/>
+        <result column="mute_mins" jdbcType="INTEGER" property="muteMinutes"/>
+        <result column="create_by" jdbcType="VARCHAR" property="createBy"/>
+        <result column="create_at" jdbcType="TIMESTAMP" property="createAt"/>
+        <result column="update_by" jdbcType="VARCHAR" property="updateBy"/>
+        <result column="update_at" jdbcType="TIMESTAMP" property="updateAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, group_id, in_min, max_changes, mute_mins, create_at, update_at
+    </sql>
+
+    <insert id="saveFlapping" parameterType="io.omnitracing.alerthub.repository.domain.FlappingRulePO"
+            keyProperty="id" useGeneratedKeys="true" >
+        insert into hub_alert_flapping_rule (group_id, in_mins, max_changes, mute_mins, create_by,  update_by)
+        values (#{groupId,jdbcType=INTEGER},
+                #{inMinutes,jdbcType=INTEGER},
+                #{maxChanges,jdbcType=INTEGER},
+                #{muteMinutes,jdbcType=INTEGER},
+                #{createBy,jdbcType=VARCHAR},
+                #{updateBy,jdbcType=VARCHAR})
+    </insert>
+
+</mapper>

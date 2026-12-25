@@ -1,0 +1,43 @@
+.container {
+  display: flex;
+}
+.content {
+  display: flex;
+  flex: 1; 
+  padding-top: 16px;
+  .sourceWrapper {
+    padding-top: 16px;
+  }
+  .left {
+    width: 300px;
+    padding: 0 16px;
+    border-right: 1px solid #eee;
+    .item {
+      text-align: center;
+      border: 1px solid #f0f0f0;
+      border-radius: 2px;
+      padding: 8px 0;
+      cursor: pointer;
+      &:hover {
+        border-color: @primary-color;
+      }
+      .icon {
+        height: 48px;
+        max-width: 90%;
+      }
+    }
+  }
+  .right {
+    flex: 1;
+    :global {
+      .ant-pro-table-search-query-filter {
+        .ant-pro-query-filter {
+          padding: 0 24px;
+        }
+      }
+      .ant-table {
+        margin-top: 0;
+      }
+    }
+  }
+}

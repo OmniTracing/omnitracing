@@ -1,0 +1,1397 @@
+openapi: 3.0.3
+
+info:
+  title: OmniTracing Data API
+  version: 0.1.0
+  summary: 指标 / 日志 / 链路 / 拓扑 / 故障事件的统一查询网关契约
+  description: |
+    `data-api-server` 对外 REST 契约。本文件由 `data-api-server` 现有 controller、
+    model、client 反推而成（2026-12-15，代码级核对），**不包含任何未实现的能力**。
+    计划中的能力用 `x-status: proposed` 标记并附 `x-rationale`。
+
+    ## 1. 响应封装（重要）
+
+    所有业务接口返回 HTTP 200 + `ApiResponse` 信封：
+
+    ```json
+    { "code": 0, "message": "success", "data": { } }
+    ```
+
+    - `code = 0` 表示成功；**业务失败也是 HTTP 200，`code != 0`**（见
+      `GlobalExceptionHandler#handleServiceException`，`@ResponseStatus(HttpStatus.OK)`）。
+      客户端不能只看 HTTP 状态码判断成败。
+    - 只有以下情形使用非 200：`400` 参数错误、`401` 鉴权失败、`405` 方法不支持、
+      `429` 限流、`500` 未捕获异常。
+    - `message` 成功时固定为 `"success"`；失败时为中文错误描述，**无稳定错误码枚举**
+      （见 `x-known-issues.K-3`）。
+
+    ## 2. 嵌套信封（历史包袱，已如实反映）
+
+    部分接口把下游 `observe-data-server` 或 `nightingale` 的信封原样塞进 `data`，
+    形成双层结构。调用方需要多解一层：
+
+    | 接口 | 内层信封 | 来源 |
+    | --- | --- | --- |
+    | `GET /api/metric/groups` | `{dat, err}` | nightingale `{dat, err}` |
+    | `GET /api/topology/application/*` | `{code:"0", message, data, traceId, success}` | observe-data-server |
+    | `GET /api/incident/info/{id}` | 无固定结构（原样透传 alerthub） | alerthub |
+
+    注意内层 `code` 是**字符串** `"0"`，外层 `code` 是**整数** `0`。
+
+    ## 3. 鉴权
+
+    现有实现只有 API-Key，**没有 JWT、没有租户上下文**：
+
+    - `X-API-Key`（必填）：`AuthInterceptor` 按前缀匹配配置中的 key，命中后把
+      `caller`（key 的别名）写入 `UserContext`。
+    - `X-User-Name`（条件必填）：当该 key 的 `require-user-name=true` 时必须提供，
+      否则 401。用于按用户维度限流。
+    - `/api/health` 两个拦截器都排除。
+    - `X-Project-Id` **尚未实现**（见 `x-known-issues.K-1`），多租户不在本版契约内。
+  contact:
+    name: OmniTracing
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+
+servers:
+  - url: http://localhost:8080
+    description: 本地开发（application.properties 默认端口 8080，profile=local）
+  - url: http://data-api-server:8080
+    description: 集群内（K8s Service DNS，替代原 Polaris L5 寻址）
+
+tags:
+  - name: health
+    description: 存活探针
+  - name: query
+    description: 调用方信息自查
+  - name: metric
+    description: 指标元数据与时序查询
+  - name: log
+    description: 日志检索
+  - name: trace
+    description: 链路查询
+  - name: topology
+    description: 服务拓扑
+  - name: incident
+    description: 故障单与应用变更事件
+
+security:
+  - ApiKey: []
+
+paths:
+  /api/health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: 存活探针
+      description: 不走鉴权与限流（`WebMvcConfig` 显式排除）。
+      security: []
+      responses:
+        '200':
+          description: '固定返回 `data: "ok"`'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: string
+                        example: ok
+
+  /api/query/whoami:
+    get:
+      tags: [query]
+      operationId: whoami
+      summary: 返回当前调用方身份
+      description: |
+        调试用。同一个 handler 还挂在 `/api/query/demo` 上（两个路径等价）。
+        返回 `userName` 在未提供时为字符串 `"null"`（`String.valueOf(null)`），不是 JSON null。
+      parameters:
+        - name: keyword
+          in: query
+          required: false
+          schema: { type: string }
+          description: 任意回显字段
+      responses:
+        '200':
+          description: 调用方信息
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WhoamiData' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/query/demo:
+    get:
+      tags: [query]
+      operationId: whoamiDemo
+      summary: whoami 的别名路径
+      deprecated: true
+      description: 与 `/api/query/whoami` 同一 handler，保留兼容。
+      responses:
+        '200':
+          description: 同 `whoami`
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WhoamiData' }
+
+  # ---------------------------------------------------------------- metric
+
+  /api/metric/groups:
+    get:
+      tags: [metric]
+      operationId: listMetricGroups
+      summary: 全量拉取指标组（自动翻页）
+      description: |
+        网关内部以每页 100 条循环调用 nightingale 的
+        `/api/n9e/openApi/metric-group/list` 直到取满 `total`，然后在内存中合并。
+
+        **双层信封**：`data` 是 nightingale 的 `{dat, err}` 原样结构，
+        `dat.total` 为实际拉取到的条数（不是下游声明的 total）。
+
+        该接口的 `data` 字段在 Java 侧声明为 `ApiResponse<MetricGroupResult>`，
+        且 `MetricGroupResult` 本身即 `{dat, err}`——如需扁平化，必须先改这份契约
+        （见 `x-known-issues.K-2`）。
+      parameters:
+        - name: targetId
+          in: query
+          required: false
+          default: ''
+          schema: { type: string }
+          description: 目标（实例/对象）ID，空表示不限
+        - name: source
+          in: query
+          required: false
+          default: SYSTEM
+          schema: { type: string, enum: [SYSTEM, CUSTOM] }
+          description: 指标组来源
+      responses:
+        '200':
+          description: 指标组列表（nightingale 信封）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MetricGroupEnvelope' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/metric/reported-labels:
+    get:
+      tags: [metric]
+      operationId: queryReportedLabels
+      summary: 查询指标已上报的 label 列表
+      parameters:
+        - name: targetId
+          in: query
+          required: false
+          default: ''
+          schema: { type: string }
+        - name: metricKeys
+          in: query
+          required: true
+          schema: { type: string }
+          description: 指标 key，多个用逗号分隔
+          example: http_server_duration,db_client_duration
+      responses:
+        '200':
+          description: label key → 值列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/StringListMap' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/metric/label-values:
+    post:
+      tags: [metric]
+      operationId: queryLabelValues
+      summary: 批量查询 label 的取值
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LabelValuesRequest' }
+      responses:
+        '200':
+          description: 每个 label 对应的取值列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/StringListMap' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/metric/query_range:
+    post:
+      tags: [metric]
+      operationId: queryMetricRange
+      summary: 查询指标时序数据
+      description: |
+        `metric_group_id` + `metric_id` 唯一定位一个指标（不是 PromQL 直传，
+        语义层会把两者编译成查询）。
+        时间单位为**毫秒**；注意本接口**不做**秒→毫秒归一化
+        （与 `/api/trace/list` 不同，见 `x-known-issues.K-4`）。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MetricSeriesQueryRequest' }
+      responses:
+        '200':
+          description: 时序数据
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MetricSeriesData' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  # ---------------------------------------------------------------- log
+
+  /api/log/query:
+    get:
+      tags: [log]
+      operationId: queryLogs
+      summary: 日志检索（流式聚合为数组）
+      description: |
+        下游是 `observe-data-server GET /v1/api_server/log/query`，
+        该端点以 `application/stream+json` 逐行返回，网关消费完整流后聚合成数组，
+        因此**本接口不是流式的**：调用方要等全部日志读完才拿到响应。
+
+        `limit` 默认 100（注意：请求模型 `LogQueryRequest` 自身默认是 50，
+        controller 把默认值改成 100 并显式传入）。
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema: { type: string }
+          description: 日志检索表达式（LogsQL 风格）
+        - name: start
+          in: query
+          required: false
+          schema: { type: integer, format: int64 }
+          description: 起始时间戳
+        - name: end
+          in: query
+          required: false
+          schema: { type: integer, format: int64 }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, default: 100, minimum: 1 }
+        - name: sortType
+          in: query
+          required: false
+          schema: { type: integer, default: 1, enum: [0, 1] }
+          description: 0=正序，1=倒序（默认，最新优先）
+      responses:
+        '200':
+          description: 日志数组
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/LogEntry' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/log/query_range:
+    get:
+      tags: [log]
+      operationId: queryLogsRange
+      summary: 日志检索（带方向参数）
+      description: |
+        与 `/api/log/query` 等价，额外接受 `direction` 并固定 `sortType=1`。
+
+        **`direction` 当前不生效**：`LogClient#queryLogs` 只向下游转发
+        `query/start/end/limit/offset/sortType`，`direction` 在网关侧被丢弃。
+        保留参数是为了不破坏既有前端调用。
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema: { type: string }
+        - name: start
+          in: query
+          required: true
+          schema: { type: integer, format: int64 }
+        - name: end
+          in: query
+          required: true
+          schema: { type: integer, format: int64 }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, default: 100, minimum: 1 }
+        - name: direction
+          in: query
+          required: false
+          schema: { type: string, default: backward, enum: [backward, forward] }
+          deprecated: true
+          description: 已失效，仅兼容
+      responses:
+        '200':
+          description: 日志数组
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/LogEntry' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/log/query_structured:
+    post:
+      tags: [log]
+      operationId: queryStructuredLogs
+      summary: 结构化日志检索（按属性过滤）
+      x-status: proposed
+      x-rationale: |
+        该能力当前**只存在于 MCP 层**：`LogTools#queryLogs` 构造
+        `LogStructuredQueryRequest`（含 `filterGroup` 布尔过滤树、`instanceId`、
+        `serviceName` 维度），但 REST 侧没有对应端点，且下游调用的
+        `POST /v2/api_server/log/queryLogs` **在 observe-data-server 中不存在**
+        （ODS 的日志 controller 只挂在 `/v1/api_server/log`，10 个端点里仅
+        `POST /stats_vector_query` 是 POST）。
+        后果：MCP 的 `query_logs` tool 端到端不可用；单元测试因 mock 了
+        `LogService` 而全绿，掩盖了这个问题。
+        修复路径见 `x-migration.fix-path`。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LogStructuredQueryRequest' }
+      responses:
+        '200':
+          description: 日志数组（聚合后）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/LogEntry' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  # ---------------------------------------------------------------- trace
+
+  /api/trace/list:
+    post:
+      tags: [trace]
+      operationId: listTraces
+      summary: 查询链路列表
+      description: |
+        返回按 traceId 聚合的概要，`traces` 是 **traceId → 概要** 的有序 map
+        （不是数组），配合 `next_cursor` 翻页。
+
+        **时间戳有隐式归一化**：若 `start_time`/`end_time` 落在
+        `(0, 100000000000)` 区间，会被当作秒级并自动 ×1000 转毫秒
+        （`TraceService#queryTraceList`）。这意味着毫秒级的 1970-1973 年时间
+        会被误判——实际使用中不可达，但契约里必须写明。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TraceListQueryRequest' }
+      responses:
+        '200':
+          description: 链路列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TraceQueryResult' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/trace/data:
+    get:
+      tags: [trace]
+      operationId: getTraceData
+      summary: 获取链路原始数据（Jaeger 模型）
+      description: |
+        与 `/api/trace/detail` 是**同一实现**（`TraceService#getTraceData`
+        直接委托 `queryTraceDetail`），两个路径都保留。
+      parameters:
+        - name: traceId
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 链路详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TraceDetail' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/trace/detail:
+    get:
+      tags: [trace]
+      operationId: getTraceDetail
+      summary: 获取链路详情（Jaeger 模型）
+      parameters:
+        - name: traceId
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 链路详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TraceDetail' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/trace/tag-keys:
+    get:
+      tags: [trace]
+      operationId: listTraceTagKeys
+      summary: 查询某个服务的 span tag 候选 key
+      description: |
+        返回类型在 Java 侧是 `Object`（`ObserveBaseResponse<Object>` 的 `data`），
+        网关不做任何加工。**具体结构未经代码确认**，此处按自由数组建模，
+        接入方应先按实际响应校验（见 `x-known-issues.K-5`）。
+      parameters:
+        - name: namespace
+          in: query
+          required: true
+          schema: { type: string }
+        - name: serviceName
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: tag key 列表（结构待确认）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { type: string }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/trace/frontend/getTraceData:
+    get:
+      tags: [trace]
+      operationId: getFrontendTraceData
+      summary: 前端（浏览器侧）会话链路
+      description: |
+        数据来源是**日志查询**而非 span 存储：`FrontendTraceService` 用 trace_id
+        在日志库里检索前端上报记录，再拼成 `TraceDetail` 形状返回。
+        因此它不依赖 trace 存储，但依赖前端 RUM 日志已入库。
+      parameters:
+        - name: trace_id
+          in: query
+          required: true
+          schema: { type: string }
+        - name: namespace
+          in: query
+          required: false
+          schema: { type: string, default: prod }
+        - name: service_name
+          in: query
+          required: false
+          schema: { type: string }
+        - name: start_time
+          in: query
+          required: false
+          schema: { type: integer, format: int64 }
+        - name: end_time
+          in: query
+          required: false
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: 前端链路详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TraceDetail' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/trace/frontend/uv-stats:
+    get:
+      tags: [trace]
+      operationId: getFrontendUvStats
+      summary: 前端 UV 统计
+      description: 基于日志 `field_values` 去重计数，返回整数。
+      parameters:
+        - name: namespace
+          in: query
+          required: false
+          schema: { type: string, default: prod }
+        - name: service_name
+          in: query
+          required: false
+          schema: { type: string }
+        - name: start_time
+          in: query
+          required: false
+          schema: { type: integer, format: int64 }
+        - name: end_time
+          in: query
+          required: false
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: UV 数量
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data: { type: integer, format: int64 }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/trace/find-conversation-ids:
+    post:
+      tags: [trace]
+      operationId: listLlmConversationIds
+      summary: 查询 LLM 会话 ID 集合
+      description: 返回类型为 `Object`（下游原样透传），结构未经代码确认。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LLMConversationIdRequest' }
+      responses:
+        '200':
+          description: 会话 ID 集合（结构待确认）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data: {}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ---------------------------------------------------------------- topology
+
+  /api/topology/application/query_downstream_nodes:
+    get:
+      tags: [topology]
+      operationId: queryDownstreamNodes
+      summary: 查询下游被调节点
+      description: |
+        **双层信封**：`data` 是 observe-data-server 的完整响应
+        `{code:"0", message, data:[...], traceId, success}`，节点数组在其 `data` 里。
+      parameters:
+        - name: namespace
+          in: query
+          required: true
+          schema: { type: string }
+        - name: serviceName
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 下游节点（observe 信封）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ObserveEnvelope' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/topology/application/query_upstream_nodes:
+    get:
+      tags: [topology]
+      operationId: queryUpstreamNodes
+      summary: 查询上游调用方节点
+      parameters:
+        - name: namespace
+          in: query
+          required: true
+          schema: { type: string }
+        - name: serviceName
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 上游节点（observe 信封）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ObserveEnvelope' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ---------------------------------------------------------------- incident
+
+  /api/incident/info/{incidentId}:
+    get:
+      tags: [incident]
+      operationId: getIncidentInfo
+      summary: 故障单详情
+      description: |
+        alerthub `GET /openapi/incident/info/{id}` 的**原样透传**，
+        网关不做字段裁剪或重命名，结构随 alerthub 演进。
+      parameters:
+        - name: incidentId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 故障单（alerthub 原始结构）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        additionalProperties: true
+                        description: alerthub 返回体，字段不稳定
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/incident/event:
+    get:
+      tags: [incident]
+      operationId: listIncidentEvents
+      summary: 应用变更/发布事件列表
+      description: |
+        历史应用变更/发布事件列表（外部事件源已按开源化决策移除，返回空列表或由调用方扩展）。
+
+        **注意字段风格**：`EventListResult` 的 Java 字段没有 `@JsonProperty`，
+        而项目未配置 `property-naming-strategy`，因此实际 JSON 是 **camelCase**
+        （`pageSize`、`totalPages`）。类注释里写的 `page_size` / `total_pages`
+        是错的（见 `x-known-issues.K-6`）。
+      parameters:
+        - name: startTime
+          in: query
+          required: true
+          schema: { type: integer, format: int64 }
+          description: 起始时间（**秒级**时间戳）
+        - name: endTime
+          in: query
+          required: true
+          schema: { type: integer, format: int64 }
+          description: 结束时间（秒级时间戳）
+        - name: serviceName
+          in: query
+          required: true
+          schema: { type: string }
+        - name: env
+          in: query
+          required: true
+          schema: { type: string }
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, default: 1, minimum: 1 }
+        - name: page_size
+          in: query
+          required: false
+          schema: { type: integer, default: 10, minimum: 1 }
+          description: 请求参数是 snake_case（`page_size`），响应字段是 camelCase（`pageSize`）——不对称，需保留
+        - name: source
+          in: query
+          required: false
+          schema: { type: string, default: '' }
+      responses:
+        '200':
+          description: 事件列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseBase'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EventListResult' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: |
+        调用方凭据，`app.auth.api-keys.<caller>.key`。无效或缺失返回 401。
+    UserName:
+      type: apiKey
+      in: header
+      name: X-User-Name
+      description: |
+        用户标识，仅当对应 API-Key 配置 `require-user-name=true` 时必填；
+        用于按用户维度的限流（`app.rate-limit.user-limits.<user>`）。
+
+  responses:
+    BadRequest:
+      description: 参数错误（`code=400`）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiResponseBase' }
+    Unauthorized:
+      description: 鉴权失败（HTTP 401，`code=401`）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiResponseBase' }
+    TooManyRequests:
+      description: 触发限流（HTTP 429，`code=429`）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiResponseBase' }
+
+  schemas:
+    ApiResponseBase:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          format: int32
+          description: 0 表示成功；非 0 为业务/系统错误码（无稳定枚举）
+          example: 0
+        message:
+          type: string
+          example: success
+        data:
+          description: 业务数据，失败时为 null
+
+    WhoamiData:
+      type: object
+      properties:
+        caller:
+          type: string
+          description: API-Key 对应的别名
+        userName:
+          type: string
+          description: 未提供 `X-User-Name` 时为字符串 "null"
+        time:
+          type: string
+          description: 服务端本地时间（`LocalDateTime.toString()`，无时区信息）
+          example: '2026-12-15T10:30:00.123'
+        keyword:
+          type: string
+          description: 回显的 keyword，未传则不存在该字段
+
+    StringListMap:
+      type: object
+      additionalProperties:
+        type: array
+        items: { type: string }
+      description: key → 去重值列表
+
+    # ---------------- metric
+
+    MetricGroupEnvelope:
+      type: object
+      description: nightingale `{dat, err}` 原样结构
+      properties:
+        dat: { $ref: '#/components/schemas/MetricGroupData' }
+        err:
+          type: string
+          description: 网关固定返回空串
+      x-origin: nightingale /api/n9e/openApi/metric-group/list
+
+    MetricGroupData:
+      type: object
+      properties:
+        list:
+          type: array
+          items: { $ref: '#/components/schemas/MetricGroup' }
+        total:
+          type: integer
+          description: 实际拉取到的条数
+
+    MetricGroup:
+      type: object
+      properties:
+        metric_group_id: { type: integer, format: int64 }
+        metric_group_key: { type: string }
+        metric_group_alias: { type: string }
+        metric_group_category: { type: string, example: APM }
+        metric_group_key_desc: { type: string }
+        source: { type: string, enum: [SYSTEM, CUSTOM] }
+        target_id: { type: string }
+        metrics:
+          type: array
+          items: { $ref: '#/components/schemas/MetricItem' }
+        labels:
+          type: array
+          items: { $ref: '#/components/schemas/MetricLabelItem' }
+        metric_registry_desc: { type: string }
+        metric_label_desc: { type: string }
+
+    MetricItem:
+      type: object
+      description: |
+        注意 `CreateAt` 是大写开头（`@JsonProperty("CreateAt")`），
+        源于下游 Go 结构体字段名直接透出；不要"顺手修正"成小写，会破坏兼容。
+      properties:
+        id: { type: integer, format: int64 }
+        metric_group_id: { type: integer, format: int64 }
+        metric_key: { type: string }
+        metric_type: { type: string }
+        metric_alias: { type: string }
+        unit: { type: string }
+        data_type: { type: string }
+        compute_type: { type: string }
+        group_type: { type: string }
+        sub_query_metrics:
+          type: array
+          items: { $ref: '#/components/schemas/SubQueryMetric' }
+        composite_metric_expression: { type: string }
+        source: { type: string }
+        display: { type: integer }
+        CreateAt: { type: string }
+        create_by: { type: string }
+        update_at: { type: string }
+        update_by: { type: string }
+
+    SubQueryMetric:
+      type: object
+      additionalProperties: true
+      description: 复合指标的子查询定义，字段由下游决定
+
+    MetricLabelItem:
+      type: object
+      description: 注意 `Deleted`、`CreateAt` 为大写开头，同上。
+      properties:
+        id: { type: integer, format: int64 }
+        metric_group_id: { type: integer, format: int64 }
+        label_key: { type: string }
+        source: { type: string }
+        label_alias: { type: string }
+        Deleted: { type: integer }
+        CreateAt: { type: string }
+        create_by: { type: string }
+        update_at: { type: string }
+        update_by: { type: string }
+
+    LabelValuesRequest:
+      type: object
+      required: [metric_keys, labels]
+      properties:
+        target_id: { type: string }
+        metric_keys:
+          type: array
+          items: { type: string }
+        labels:
+          type: array
+          items: { type: string }
+
+    LabelFilter:
+      type: object
+      required: [label_key, op, values]
+      properties:
+        label_key: { type: string }
+        op:
+          type: string
+          description: 比较操作符（由下游语义层解释）
+          example: '='
+        values:
+          type: array
+          items: { type: string }
+
+    MetricSeriesQueryRequest:
+      type: object
+      required: [start_time, end_time, metric_group_id, metric_id, namespace]
+      properties:
+        start_time: { type: integer, format: int64, description: 毫秒时间戳 }
+        end_time: { type: integer, format: int64, description: 毫秒时间戳 }
+        metric_group_id: { type: integer, format: int64 }
+        metric_id: { type: integer, format: int64 }
+        namespace: { type: string }
+        step: { type: integer, description: 采样步长（秒） }
+        group_by:
+          type: array
+          items: { type: string }
+        label_filters:
+          type: array
+          items: { $ref: '#/components/schemas/LabelFilter' }
+
+    MetricSeriesData:
+      type: object
+      properties:
+        metric_group_id: { type: integer, format: int64 }
+        metric_id: { type: integer, format: int64 }
+        metric_alias: { type: string }
+        step: { type: integer }
+        metric_series:
+          type: array
+          items: { $ref: '#/components/schemas/MetricSeries' }
+
+    MetricSeries:
+      type: object
+      properties:
+        series_name:
+          type: string
+          description: 分组标签拼接后的序列名
+        time_stamp:
+          type: array
+          items: { type: integer, format: int64 }
+        values:
+          type: array
+          items: { type: number, format: double }
+
+    # ---------------- log
+
+    LogEntry:
+      type: object
+      description: |
+        下游 `LogDataResp` 的序列化结果。`log` 是原始字段 map，
+        其余字段是 Java getter 派生出来的（`getMessage()` → `message` 等），
+        因此它们**总会出现在 JSON 里**（值为 null 时因 `default-property-inclusion=non_null` 被省略）。
+      properties:
+        idx:
+          type: integer
+          format: int64
+          description: 结果内序号
+        hasMore:
+          type: boolean
+        log:
+          type: object
+          additionalProperties: true
+          description: 原始日志字段（`_msg`、`_time`、`severity`、`trace_id` 等）
+        message:
+          type: string
+          description: 派生自 `log._msg`
+        severity:
+          type: string
+          description: 派生自 `log.severity`
+        traceId:
+          type: string
+          description: 派生自 `log.trace_id`
+        spanId:
+          type: string
+          description: 派生自 `log.span_id`
+        instanceId:
+          type: string
+          description: 派生自 `log["service.instance.id"]`
+        serviceName:
+          type: string
+          description: 派生自 `log["service.name"]`
+        namespace:
+          type: string
+          description: 派生自 `log["service.namespace"]`
+        timeString:
+          type: string
+          description: 派生自 `log._time`
+
+    LogStructuredQueryRequest:
+      type: object
+      required: [namespace]
+      description: 结构化日志查询（当前仅 MCP 内部使用）
+      properties:
+        serviceName: { type: string }
+        namespace: { type: string }
+        instanceId: { type: string, description: 映射 service.instance.id / service_ip }
+        query: { type: string, description: 原生查询表达式 }
+        filterGroup: { $ref: '#/components/schemas/FilterGroup' }
+        start: { type: integer, format: int64, description: 毫秒时间戳 }
+        end: { type: integer, format: int64, description: 毫秒时间戳 }
+        limit: { type: integer, default: 50, maximum: 1000 }
+        offset: { type: integer, default: 0 }
+        sortType: { type: integer, default: 1, enum: [0, 1] }
+
+    FilterGroup:
+      type: object
+      properties:
+        logical:
+          type: string
+          enum: [AND, OR]
+        filters:
+          type: array
+          items: { $ref: '#/components/schemas/FieldFilter' }
+
+    FieldFilter:
+      type: object
+      properties:
+        field: { type: string }
+        operator:
+          type: string
+          description: 比较操作符（EQUALS 等，由下游解释）
+        value: { type: string }
+
+    # ---------------- trace
+
+    TraceListQueryRequest:
+      type: object
+      required: [namespace, service_name, start_time, end_time]
+      properties:
+        namespace: { type: string }
+        service_name: { type: string }
+        cursor:
+          type: string
+          description: 分页游标，来自上次响应的 `next_cursor`
+        limit:
+          type: integer
+          default: 20
+          minimum: 1
+        tags:
+          type: array
+          items: { $ref: '#/components/schemas/TagFilter' }
+        start_time:
+          type: integer
+          format: int64
+          description: 毫秒时间戳；小于 1e11 时会被当作秒级并自动 ×1000
+        end_time:
+          type: integer
+          format: int64
+
+    TagFilter:
+      type: object
+      required: [name, values]
+      properties:
+        name: { type: string, example: http_route }
+        values:
+          type: array
+          items: { type: string }
+
+    TraceQueryResult:
+      type: object
+      properties:
+        traces:
+          type: object
+          additionalProperties: { $ref: '#/components/schemas/TraceBriefInfo' }
+          description: |
+            traceId → 概要 的**有序 map**（JSON object，不是数组）。
+            空结果时返回 `{}`（getter 保证非 null）。
+        next_cursor:
+          type: string
+          description: 为空表示没有更多数据
+
+    TraceBriefInfo:
+      type: object
+      properties:
+        traceId: { type: string }
+        api: { type: string, description: 根 span 的 operationName }
+        duration: { type: integer, format: int64, description: 整条链路耗时（微秒） }
+        startTime: { type: integer, format: int64, description: 毫秒时间戳 }
+        success: { type: boolean, description: 所有 span 均无 error tag }
+        serviceCount:
+          type: object
+          additionalProperties: { type: integer }
+          description: 服务名 → span 数
+
+    TraceDetail:
+      type: object
+      description: |
+        Jaeger UI 模型。`traceID` 是大写 D（`@JsonProperty("traceID")`），
+        同时 `@JsonAlias` 接受 `traceId`。`spans`/`processes` 为自由结构，
+        因为网关对 span 内容零加工。
+      properties:
+        traceID: { type: string }
+        spans:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            description: Jaeger span（spanID/operationName/references/tags/logs/processID…）
+        processes:
+          type: object
+          additionalProperties: true
+          description: processID（p1/p2…）→ { serviceName, tags }
+        warnings:
+          description: 告警信息，通常为 null 或字符串数组
+
+    LLMConversationIdRequest:
+      type: object
+      properties:
+        cursor: { type: string }
+        startTime: { type: integer, format: int64 }
+        endTime: { type: integer, format: int64 }
+        limit: { type: integer }
+        namespace: { type: string }
+        serviceName: { type: string }
+
+    # ---------------- topology
+
+    ObserveEnvelope:
+      type: object
+      description: observe-data-server 统一响应，注意 `code` 是字符串
+      properties:
+        code: { type: string, example: '0' }
+        message: { type: string }
+        data:
+          type: array
+          items: { type: object, additionalProperties: true }
+        traceId: { type: string, nullable: true }
+        success: { type: boolean }
+
+    # ---------------- incident
+
+    EventListResult:
+      type: object
+      description: 实际为 camelCase（见 `x-known-issues.K-6`）
+      properties:
+        list:
+          type: array
+          items: { type: object, additionalProperties: true }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalPages: { type: integer }
+
+x-known-issues:
+  K-1:
+    title: 缺租户上下文
+    detail: |
+      契约里没有 `X-Project-Id`，`UserContext` 只有 `caller` 与 `userName`。
+      PLAN 与方案文档中的多租户头 `X-Project-Id` 属于**目标态**，
+      当前代码零实现；本版契约不引入，避免"文档说有、代码没有"。
+    impact: P5/P6 的多租户能力需单独立项
+  K-2:
+    title: 双层信封
+    detail: |
+      `metric/groups` 与 `topology/*` 把下游信封原样塞进 `data`，
+      调用方要解两层，且内外层 `code` 类型不同（int vs string）。
+      扁平化属于破坏性变更，应在新 major 版本内一次性解决。
+  K-3:
+    title: 无稳定错误码
+    detail: |
+      `ApiResponse.code` 直接透出 `ServiceException` 的 code（多为 500）
+      或 401/400/429，没有注册表。生成客户端时只能生成 magic number。
+  K-4:
+    title: 时间单位不统一
+    detail: |
+      - `trace/list`：<1e11 时按秒→毫秒自动换算
+      - `metric/query_range`：不做换算，按毫秒解释
+      - `incident/event`：按**秒**解释
+      三种语义并存，是接入方最容易踩的坑。
+  K-5:
+    title: 两处返回结构未确认
+    detail: |
+      `trace/tag-keys` 与 `trace/find-conversation-ids` 在 Java 侧声明为 `Object`，
+      网关零加工，本契约按最保守形状建模。需以 observe-data-server 实际响应校验后回填。
+  K-6:
+    title: 事件接口字段风格与注释不符
+    detail: |
+      `EventListResult` 注释写 `page_size`/`total_pages`，但字段无 `@JsonProperty`
+      且未配置 naming-strategy，实际输出 camelCase。契约以代码为准。
+  K-7:
+    title: 日志结构化查询端到端断裂
+    detail: |
+      MCP `query_logs` → `LogClient.queryLogsStructured` → `POST /v2/api_server/log/queryLogs`
+      在 observe-data-server 中不存在。详见 `x-migration`。
+
+x-migration:
+  downstream-contracts:
+    - caller: data-api-server
+      callee: observe-data-server
+      endpoints:
+        - 'GET /v1/api_server/log/query'
+        - 'GET /v1/api_server/log/field_values'
+        - 'GET /v1/api_server/reported_label'
+        - 'POST /v1/api_server/label_values'
+        - 'POST /v1/api_server/query_range'
+        - 'POST /v1/api_server/trace/query_trace_list'
+        - 'GET /v1/api_server/trace/get_trace_data'
+        - 'GET /v1/api_server/trace/list_tag_keys'
+        - 'GET /v1/api_server/topology/application/query_downstream_nodes'
+        - 'GET /v1/api_server/topology/application/query_upstream_nodes'
+        - 'POST /v2/api_server/log/queryLogs'
+      addressing: 目标 http://observe-data-server:8080
+    - caller: data-api-server
+      callee: nightingale
+      endpoints:
+        - 'GET /api/n9e/openApi/metric-group/list'
+      addressing: 目标 http://ui-console:8080
+    - caller: data-api-server
+      callee: alerthub
+      endpoints:
+        - 'GET /openapi/incident/info/{id}'
+      addressing: 目标 http://alerthub:8080
+
+  fix-path:
+    id: K-7
+    steps:
+      - '1. observe-data-server 新增 `POST /v1/api_server/log/query`（body 同 LogStructuredQueryRequest，produces application/stream+json）'
+      - '2. data-api-server `LogClient#queryLogsStructured` 的 URL 从 `/v2/api_server/log/queryLogs` 改为 `/v1/api_server/log/query`（一行）'
+      - '3. 暴露 REST 端点 `POST /api/log/query_structured`（本文件已定义），使 MCP 能力可被外部复用'
+      - '4. 补一个不打桩的集成测试：起 httpbin/ODS stub，断言 URL 可达——现有 `LogToolsTest` mock 了 LogService，因此永远绿'
+
+x-mcp:
+  endpoint: /mcp
+  transport: streamable-http
+  server-name: omnitracing-mcp
+  tools:
+    - list_available_metrics
+    - query_metric_series
+    - query_logs
+    - query_trace_list
+    - get_trace_detail_summary
+    - get_trace_data
+    - query_service_topology
+    - get_incident_detail
+    - query_change_events
+    - investigate_incident
+    - inspect_service_overview
+  note: |
+    MCP 复用本文件中的 REST 能力（同一批 service/tool 层），因此两者的契约必须同步演进。
+    `query_logs` 目前因 K-7 不可用；其余 10 个 tool 的 REST 依赖均存在。
+    MCP 不在本 OpenAPI 中建模（协议非 HTTP+JSON schema），此处仅声明归属与工具清单。
+
+x-code-map:
+  # operationId -> 实现位置（相对 server/data-api-server 主包）
+  # 用途：重构/迁移后逐条核对"契约仍指向真实代码"，防止文档漂移
+  getHealth: controller/HealthController#health
+  whoami: controller/QueryController#whoami
+  whoamiDemo: controller/QueryController#whoami
+  listMetricGroups: controller/MetricController#listAllMetricGroups -> service/MetricService#listAllMetricGroups -> client/NightingaleClient
+  queryReportedLabels: controller/MetricController#queryReportedLabels -> client/MetricClient
+  queryLabelValues: controller/MetricController#queryLabelValues -> client/MetricClient
+  queryMetricRange: controller/MetricController#queryMetricSeries -> client/MetricClient
+  queryLogs: controller/LogController#queryLogs -> client/LogClient#queryLogs
+  queryLogsRange: controller/LogController#queryRange -> client/LogClient#queryLogs
+  queryStructuredLogs: (proposed) 现仅 tool/atomic/LogTools#queryLogs -> client/LogClient#queryLogsStructured
+  listTraces: controller/TraceController#queryTraceList -> service/TraceService#queryTraceList -> client/TraceClient
+  getTraceData: controller/TraceController#getTraceData -> service/TraceService#queryTraceDetail
+  getTraceDetail: controller/TraceController#queryTraceDetail -> service/TraceService#queryTraceDetail
+  listTraceTagKeys: controller/TraceController#listTagKeys -> client/TraceClient
+  getFrontendTraceData: controller/TraceController#getFrontendTraceData -> service/FrontendTraceService
+  getFrontendUvStats: controller/TraceController#frontendUvStats -> service/FrontendTraceService
+  listLlmConversationIds: controller/TraceController#findConversationIds -> client/TraceClient
+  queryDownstreamNodes: controller/TopologyController#queryDownstreamNodes -> client/TopologyClient
+  queryUpstreamNodes: controller/TopologyController#queryUpstreamNodes -> client/TopologyClient
+  getIncidentInfo: controller/IncidentController#getIncidentInfo -> service/IncidentService -> client/IncidentClient
+  listIncidentEvents: controller/IncidentController#getIncidentEvent -> service/EventService -> client/EventClient
+
+x-scope:
+  in-scope:
+    - 描述现有 20 个 REST 端点（7 个 controller）+ 1 个 proposed 端点
+    - 暴露全部已知契约缺陷，作为迁移前的基线
+  out-of-scope:
+    - 多租户、JWT、项目隔离（K-1，未实现）
+    - 错误码注册表（K-3，另立 `api/errors`）
+    - Kafka 事件载荷（另立 `api/events`）

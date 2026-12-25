@@ -1,0 +1,8 @@
+{"progress":"idle","snoozed":false,"acked":false,"alertCnt":0,"recovered":false}
+{"progress":"triggered","snoozed":false,"acked":false,"alertCnt":1,"recovered":false}
+{"progress":"triggered","snoozed":false,"acked":false,"alertCnt":2,"recovered":false}
+{"progress":"processing","snoozed":false,"acked":true,"alertCnt":2,"recovered":false}
+{"progress":"processing","snoozed":true,"acked":true,"alertCnt":2,"recovered":false}
+{"progress":"processing","snoozed":false,"acked":true,"alertCnt":2,"recovered":false}
+{"progress":"processing","snoozed":false,"acked":true,"alertCnt":2,"recovered":true}
+{"progress":"closed","snoozed":false,"acked":true,"alertCnt":2,"recovered":true}

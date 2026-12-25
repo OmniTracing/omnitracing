@@ -1,0 +1,46 @@
+dist:
+  module: github.com/omnitracing/omnitracing/collector/distributions/otelcol-omni-agent
+  name: otelcol-omni-agent
+  description: OmniTracing Agent OpenTelemetry Collector distribution
+  version: 0.135.0
+  output_path: ./build
+
+extensions:
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/healthcheckextension v0.135.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/storage/filestorage v0.135.0
+
+receivers:
+  - gomod: go.opentelemetry.io/collector/receiver/otlpreceiver v0.135.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/prometheusreceiver v0.135.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/hostmetricsreceiver v0.135.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/filelogreceiver v0.135.0
+
+processors:
+  - gomod: go.opentelemetry.io/collector/processor/batchprocessor v0.135.0
+  - gomod: go.opentelemetry.io/collector/processor/memorylimiterprocessor v0.135.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/filterprocessor v0.135.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourceprocessor v0.135.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourcedetectionprocessor v0.135.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/transformprocessor v0.135.0
+  - gomod: github.com/omnitracing/omnitracing/collector/processor/retroactivesamplingprocessor v0.135.0
+    path: ../../processor/retroactivesamplingprocessor
+
+exporters:
+  - gomod: go.opentelemetry.io/collector/exporter/debugexporter v0.135.0
+  - gomod: go.opentelemetry.io/collector/exporter/otlpexporter v0.135.0
+  - gomod: go.opentelemetry.io/collector/exporter/otlphttpexporter v0.135.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/kafkaexporter v0.135.0
+
+connectors:
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/otlpjsonconnector v0.135.0
+
+providers:
+  - gomod: go.opentelemetry.io/collector/confmap/provider/envprovider v1.41.0
+  - gomod: go.opentelemetry.io/collector/confmap/provider/fileprovider v1.41.0
+  - gomod: github.com/omnitracing/omnitracing/collector/confmap/provider/coordinatorprovider v0.135.0
+    path: ../../confmap/provider/coordinatorprovider
+
+replaces:
+  - github.com/omnitracing/omnitracing/collector/internal/coordinatorclient => ../../../internal/coordinatorclient
+  - github.com/omnitracing/omnitracing/collector/confmap/provider/coordinatorprovider => ../../../confmap/provider/coordinatorprovider
+  - github.com/omnitracing/omnitracing/collector/processor/retroactivesamplingprocessor => ../../../processor/retroactivesamplingprocessor

@@ -1,0 +1,323 @@
+// ── 外层容器 ──────────────────────────────────────────────────────────────────
+
+.wrapper {
+  position: relative;
+  width: 100%;
+
+  // 让 Popover overlay 宽度与 Input 保持一致
+  :global(.ant-popover) {
+    width: 100%;
+  }
+}
+
+// 隐藏 Popover 箭头 + 清除 inner-content 内边距
+// 注意：CSS Modules 下 :global 不会传染到子选择器，每个 antd 全局类都需单独 :global
+:global(.query-builder-pop) {
+  padding-top: 0 !important;
+  :global(.ant-popover-arrow) {
+    display: none !important;
+  }
+  :global(.ant-popover-inner) {
+    padding: 0 !important;
+  }
+  :global(.ant-popover-inner-content) {
+    padding: 0 !important;
+  }
+}
+
+.queryInput {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: Consolas, Menlo, Monaco, 'Courier New', monospace;
+  font-size: 13px;
+}
+
+// ── 下拉面板 ──────────────────────────────────────────────────────────────────
+
+.panel {
+  display: flex;
+  background: #fff;
+  border-radius: 6px;
+  overflow: hidden;
+  min-height: 320px;
+  max-height: 480px;
+}
+
+.panelLeft {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #f0f0f0;
+  min-width: 0;
+  box-shadow: 4px 0 12px rgba(0, 0, 0, 0.08);
+  position: relative;
+  z-index: 1;
+}
+
+// ── 快捷筛选（仅前端监控，独立中栏） ───────────────────────────────────────────
+
+.quickFilters {
+  flex: 0 0 320px;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border-right: 1px solid #f0f0f0;
+  background: #fff;
+  overflow-y: auto;
+
+  .quickFiltersTitle {
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 6px;
+  }
+
+  .quickFilterGroups {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 12px 10px;
+  }
+
+  .quickFilterGroup {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+  }
+
+  .quickFilterLabel {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    line-height: 20px;
+    color: rgba(0, 0, 0, 0.65);
+    white-space: nowrap;
+  }
+
+  .quickFilterTags {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .quickFilterCheckbox {
+    font-size: 12px;
+    margin: 0;
+  }
+}
+
+.sectionTitle {
+  padding: 6px 12px 2px;
+  font-size: 11px;
+  color: #999;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.listWrap {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 0;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #e0e0e0;
+    border-radius: 2px;
+  }
+}
+
+.listItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #333;
+  font-family: Consolas, Menlo, monospace;
+  transition: background 0.1s;
+
+  &:hover,
+  &.active {
+    background: #f0f5ff;
+    color: #1677ff;
+  }
+}
+
+.itemLabel {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.itemSub {
+  flex-shrink: 0;
+  margin-left: 8px;
+  font-size: 11px;
+  color: #aaa;
+  font-family: inherit;
+}
+
+.loading,
+.empty {
+  padding: 16px 12px;
+  font-size: 13px;
+  color: #aaa;
+  text-align: center;
+}
+
+.footer {
+  display: flex;
+  gap: 16px;
+  padding: 6px 12px;
+  border-top: 1px solid #f0f0f0;
+  font-size: 11px;
+  color: #999;
+
+  kbd {
+    display: inline-block;
+    padding: 1px 4px;
+    border: 1px solid #d9d9d9;
+    border-radius: 3px;
+    background: #fafafa;
+    font-size: 11px;
+    font-family: inherit;
+    color: #555;
+    margin-right: 2px;
+  }
+}
+
+// ── 历史搜索记录 ──────────────────────────────────────────────────────────────
+
+.history {
+  flex-shrink: 0;
+  border-top: 1px solid #f0f0f0;
+  padding: 4px 0;
+
+  .historyTitle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px 2px;
+    font-size: 11px;
+    color: #999;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .historyCount {
+    font-size: 11px;
+    color: #bbb;
+  }
+
+  .historyList {
+    max-height: 132px;
+    overflow-y: auto;
+  }
+
+  .historyItem {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-size: 13px;
+    color: #333;
+    font-family: Consolas, Menlo, monospace;
+    transition: background 0.1s;
+
+    &:hover {
+      background: #f0f5ff;
+      color: #1677ff;
+    }
+  }
+
+  .historyIcon {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: #999;
+  }
+
+  .historyText {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// ── 右侧语法说明 ──────────────────────────────────────────────────────────────
+
+.panelRight {
+  width: 280px;
+  flex-shrink: 0;
+  padding: 10px 12px;
+  background: #fafafa;
+  overflow-y: auto;
+}
+
+.syntaxTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 6px;
+}
+
+.syntaxSubtitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 10px;
+}
+
+.syntaxLink {
+  font-size: 12px;
+  color: #1677ff;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.syntaxList {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 10px;
+
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+}
+
+.syntaxLabel {
+  flex-shrink: 0;
+  color: #666;
+}
+
+.syntaxCode {
+  font-family: Consolas, Menlo, monospace;
+  font-size: 12px;
+  color: #333;
+  background: transparent;
+  padding: 0;
+}
+
+.syntaxTip {
+  font-size: 11px;
+  color: #aaa;
+  line-height: 1.6;
+  border-top: 1px solid #ebebeb;
+  padding-top: 8px;
+}

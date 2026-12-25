@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.omnitracing.observation.ai.mapper.AiIncidentAnalysisRecordMapper">
+
+    <!-- 逻辑删除分析记录：is_deleted 赋值为当前行的主键 id -->
+    <update id="logicDeleteById">
+        UPDATE obs_ai_incident_analysis_record
+        SET is_deleted = id
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </update>
+
+</mapper>

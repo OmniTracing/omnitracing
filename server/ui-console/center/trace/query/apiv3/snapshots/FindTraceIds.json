@@ -1,0 +1,25 @@
+{
+  "_source": ["traceID", "startTime", "duration"],
+  "size": 0,
+  "query": {
+    "bool": {
+      "must": [
+
+        { "match": { "process.serviceName": "gateway-service" }},
+        { "range":  { "startTime": { "gte": 1719292160000000, "lte": 1719295760000000 }}},
+        { "range":  { "duration": { "gte": 0, "lte": 10000 }}}
+      ]
+    }
+  },
+  "aggs": {
+    "pagination_buckets": {
+      "composite": {
+        "size": 10,
+        "sources": [
+          { "startTime": { "date_histogram": { "field": "startTime", "calendar_interval": "1m", "order": "desc" }}},
+          {"traceID" : {"terms" : {"field": "traceID" }}}
+        ]
+      }
+    }
+  }
+}

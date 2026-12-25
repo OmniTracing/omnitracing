@@ -1,0 +1,28 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: omnitracing
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - http:
+        paths:
+          - path: /grafana
+            pathType: Prefix
+            backend:
+              service: { name: grafana, port: { number: 3000 } }
+          - path: /jaeger
+            pathType: Prefix
+            backend:
+              service: { name: jaeger-query, port: { number: 16686 } }
+          - path: /mcp
+            pathType: Prefix
+            backend:
+              service: { name: data-api-server, port: { number: 8080 } }
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: web-console, port: { number: 80 } }
+{{- end }}

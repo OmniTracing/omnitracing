@@ -1,0 +1,165 @@
+.mr5 {
+  margin-right: 5px;
+}
+.wrapper {
+  :global {
+    .ant-card {
+      height: 100%;
+    }
+  }
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  .title {
+    display: flex;
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 2px;
+    align-items: center;
+    .snoozed {
+      width: 18px;
+      height: 18px;
+      margin-right: 6px;
+    }
+  }
+  .bottom {
+    display: flex;
+    align-items: center;
+    .groupName {
+      // margin-right: 10px;
+    }
+    .name {
+      margin-left: 3px;
+    }
+    .progress {
+      display: flex;
+      align-items: center;
+      .progressImg {
+        width: 18px;
+      }
+    }
+  }
+}
+.time {
+  line-height: 24px;
+}
+.responders {
+  display: flex;
+  flex-wrap: wrap;
+  line-height: 24px;
+  .item {
+    display: flex;
+    align-items: center;
+    margin-right: 15px;
+    opacity: 0.5;
+    cursor: pointer;
+    &.high {
+      opacity: 1;
+    }
+  }
+  img {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1px solid #eee;
+    margin-right: 4px;
+  }
+}
+.content {
+  position: relative;
+  width: 100%;
+  margin: 20px 0;
+  .ai {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 1;
+  }
+  .title {
+    font-weight: bold;
+    .describe {
+      font-size: 12px;
+      color: #666;
+      font-weight: normal;
+      margin-left: 10px;
+    }
+  }
+  .inner {
+    padding: 5px 0;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+  :global .ant-tabs-tab {
+    padding-top: 0;
+  }
+  .aiContinueBtn {
+    // 延续主色按钮默认即可,这里仅预留扩展点
+  }
+}
+// AI 诊断报告底部操作栏:与上方报告内容用分隔线隔开,按钮右侧对齐
+.aiReportFooter {
+  margin-top: 16px;
+  padding-left: 10px;
+  padding-top: 16px;
+  border-top: 1px solid #f0f0f0;
+  display: flex;
+  justify-content: flex-end;
+}
+.popover {
+  min-width: 300px;
+  .top {
+    border-bottom: 1px solid #eee;
+    margin-bottom: 5px;
+    margin-top: -5px;
+  }
+  .item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+    cursor: pointer;
+    &:hover {
+      background-color: #eee;
+    }
+    .user {
+      margin: 0 10px;
+    }
+  }
+  .bottom {
+    margin-top: 5px;
+    padding-top: 10px;
+    border-top: 1px solid #eee;
+  }
+}
+.graphHeader {
+  display: flex;
+  justify-content: space-between;
+  .right {
+    display: flex;
+    align-items: center;
+    & > div {
+      display: flex;
+      align-items: center;
+    }
+    .circle {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+    .legend1 {
+      .circle {
+        background-color: #faad14;
+      }
+    }
+    .legend2 {
+      margin-left: 6px;
+      .circle {
+        background-color: #f5222d;
+      }
+    }
+  }
+}

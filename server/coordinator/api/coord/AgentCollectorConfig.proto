@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package api.coord;
+
+option go_package = "coordinator/api/coord;coord";
+option java_multiple_files = true;
+option java_package = "api.coord";
+
+service AgentCollectorConfig {
+   rpc GetConfig(AgentCollectorConfigRequest) returns (AgentCollectorConfigResponse);
+}
+
+message AgentCollectorConfigRequest{
+  repeated ServiceConfigVersion serviceConfigVersions = 1;
+  bool updateStaticConfig = 2;
+}
+
+message AgentCollectorConfigResponse{
+  repeated ServiceConfigVersion serviceConfigVersion = 1;
+  bool reloadUpdate = 2;
+  bytes config = 3;
+}
+
+message ServiceConfigVersion{
+  string ServicesName = 1;
+  int32 DVersion = 2;
+  int32 SVersion = 3;
+  string Namespace = 4;
+}

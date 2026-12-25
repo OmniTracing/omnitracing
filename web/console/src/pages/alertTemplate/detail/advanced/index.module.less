@@ -1,0 +1,48 @@
+.content {
+  display: flex;
+  flex: 1; 
+  padding-top: 16px;
+  .title {
+    font-weight: 600;
+    font-size: 18px;
+  }
+  .break {
+    word-break: break-all;
+  }
+  .left {
+    flex: 1;
+    padding: 16px;
+    border-right: 1px solid #eee;
+    flex-shrink: 0;
+    overflow-y: scroll;
+    .item {
+      text-align: center;
+      border: 1px solid #f0f0f0;
+      border-radius: 2px;
+      padding: 8px 0;
+      cursor: pointer;
+      &:hover {
+        border-color: @primary-color;
+      }
+      .icon {
+        height: 48px;
+      }
+    }
+  }
+  .right {
+    flex: 1;
+    padding: 16px;
+    height: 100%;
+    overflow-y: scroll;
+    .title {
+      font-size: 18px;
+      font-weight: 600;
+      padding: 0 0 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #eee;
+    }
+  }
+  .ml10 {
+    margin-left: 10px;
+  }
+}

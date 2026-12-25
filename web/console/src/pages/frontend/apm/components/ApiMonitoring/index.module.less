@@ -1,0 +1,169 @@
+.pageLayout {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: calc(100vh - 200px);
+}
+
+.header {
+  .topFilter {
+    display: flex;
+    gap: 16px;
+  }
+
+  .bottomFilter {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 14px;
+  }
+
+  .label {
+    margin-right: 10px;
+  }
+  .timeSelect {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #fff;
+    height: 32px;
+    border: 1px solid #d8dae1;
+    padding: 0 11px;
+  }
+  .right {
+    display: flex;
+    align-items: center;
+  }
+  .headerRow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .pushRight {
+    margin-left: auto;
+  }
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+
+  .right {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.leftWrap {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.leftBody {
+  .label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    height: 32px;
+    padding-right: 32px;
+    overflow: hidden;
+    cursor: pointer;
+    background-color: #fff;
+    border: 1px solid #d8dae1;
+    border-radius: 3px;
+    .labelName {
+      padding: 0 8px;
+      color: rgba(0, 10, 41, 0.4);
+    }
+    .icon {
+      position: absolute;
+      right: 8px;
+    }
+  }
+}
+.labelCheck {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+/* 错误统计值卡片（图表上方） */
+.errorStatsGrid {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 12px;
+  margin: 4px 0 14px 0;
+  overflow-x: auto;
+}
+
+.errorStatCard {
+  flex: 0 0 200px;
+  border-radius: 8px;
+  padding: 14px 16px;
+  background: #f6f8fb;
+}
+
+.errorStatLabel {
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.errorTipIcon {
+  margin-left: 4px;
+  color: rgba(0, 0, 0, 0.25);
+  cursor: help;
+  font-size: 12px;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #3867d6;
+  }
+}
+
+.errorStatValue {
+  font-size: 24px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.85);
+  line-height: 1.1;
+}
+
+.errorTrendLine {
+  display: block;
+  margin-top: 10px;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.errorTrendUp {
+  color: #f5222d;
+}
+
+.errorTrendDown {
+  color: #52c41a;
+}
+
+.errorTrendEmpty {
+  display: block;
+  margin-top: 10px;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.35);
+}
+
+.bottomPanels {
+  margin-top: 16px;
+  min-width: 0;
+}
+
+.dimensionHalfWrap {
+  width: calc(50% - 8px);
+  min-width: 540px;
+  max-width: 100%;
+}

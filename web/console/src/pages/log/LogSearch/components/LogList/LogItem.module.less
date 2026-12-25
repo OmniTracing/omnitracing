@@ -1,0 +1,309 @@
+:global(.log-highlight) {
+  background: #ffeb3b;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+.logItem {
+  border-bottom: 1px solid #f0f0f0;
+  font-family: Consolas, Menlo, Monaco, Courier New, monospace;
+  font-size: 12px;
+  background: #fff;
+  transition: background 0.2s;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background: #fafafa;
+  }
+
+  .summary {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 4px 12px;
+    min-height: 32px;
+
+    .left {
+      display: flex;
+      align-items: flex-start;
+      flex: 1;
+      gap: 8px;
+      overflow: hidden;
+      flex-wrap: nowrap;
+    }
+
+    .arrow {
+      flex-shrink: 0;
+      color: #8c8c8c;
+      font-size: 10px;
+      width: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 8px;
+      cursor: pointer;
+    }
+
+    .index {
+      flex-shrink: 0;
+      color: #8c8c8c;
+      min-width: 36px;
+      text-align: right;
+    }
+
+    .timePrefix {
+      font-family: Consolas, Menlo, Monaco, Courier New, monospace;
+      white-space: nowrap;
+      margin-right: 8px;
+
+      .timeMain {
+        color: #262626;
+      }
+
+      .timeMs {
+        color: #8c8c8c;
+      }
+    }
+
+    .fields {
+      flex: 1;
+      overflow: hidden;
+      line-height: 28px;
+      .traceTag {
+        padding: 3px 8px;
+        border-radius: 2px;
+        background-color: #edf1f7;
+        font-size: 12px;
+        color: #0a6cff;
+        cursor: pointer;
+        margin-right: 4px;
+      }
+      .frontendUid {
+        padding: 3px 8px;
+        border-radius: 2px;
+        background-color: #dce3ee;
+        font-size: 12px;
+        color: #8c8c8c;
+        margin-right: 6px;
+      }
+    }
+
+    .field {
+      display: inline;
+      margin-right: 12px;
+
+      .fieldName {
+        display: inline-block;
+        font-weight: normal;
+        border-radius: 4px;
+        padding: 0 6px;
+        border-radius: 3px;
+        background: #dce3ee;
+        margin-right: 4px;
+        font-size: 12px;
+        line-height: 20px;
+      }
+
+      .fieldValue {
+        color: #262626;
+        word-break: break-all;
+
+        :global(.log-highlight) {
+          background: #ffeb3b;
+          padding: 0 2px;
+          border-radius: 2px;
+        }
+      }
+    }
+
+    .actionBtn {
+      flex-shrink: 0;
+      opacity: 0;
+      transition: opacity 0.2s;
+
+      &.actionBtnVisible {
+        opacity: 1;
+      }
+    }
+
+    &:hover .actionBtn {
+      opacity: 1;
+    }
+  }
+
+  .details {
+    padding: 12px 12px 12px 32px;
+    background: #fafafa;
+    border-top: 1px solid #f0f0f0;
+
+    .frontendDetails {
+      border: 1px solid #e5eaf3;
+      border-radius: 4px;
+      overflow: hidden;
+      background: #fff;
+      color: #13233f;
+      font-size: 12px;
+    }
+
+    .frontendMessageRow {
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      border-bottom: 1px solid #e5eaf3;
+      background: #fff;
+    }
+
+    .frontendMessageLabel {
+      display: flex;
+      align-items: center;
+      padding: 3px 12px;
+      background: #e9eef7;
+      border-right: 1px solid #e5eaf3;
+      color: #13233f;
+      font-weight: 600;
+    }
+
+    .frontendMessageValue {
+      padding: 3px 12px;
+      min-width: 0;
+      color: #13233f;
+      word-break: break-all;
+      white-space: pre-wrap;
+
+      .valueSpan {
+        cursor: pointer;
+      }
+    }
+
+    .frontendDetailGroup {
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      border-bottom: 1px solid #e5eaf3;
+
+      &:nth-child(odd) .frontendDetailGroupTitle {
+        background: #f4f7fb;
+      }
+
+      &:nth-child(even) .frontendDetailGroupTitle {
+        background: #fff;
+      }
+
+      &:last-child {
+        border-bottom: none;
+      }
+    }
+
+    .frontendDetailGroupTitle {
+      padding: 4px 12px;
+      background: #f4f7fb;
+      border-right: 1px solid #e5eaf3;
+      color: #53698f;
+      font-weight: 600;
+      line-height: 20px;
+      word-break: break-all;
+    }
+
+    .frontendDetailGroupContent {
+      min-width: 0;
+    }
+
+    .frontendDetailRow {
+      display: grid;
+      grid-template-columns: 200px minmax(0, 1fr) 200px minmax(0, 1fr);
+      border-bottom: 1px solid #e5eaf3;
+
+      &:last-child {
+        border-bottom: none;
+      }
+    }
+
+    .frontendDetailRowSingle {
+      grid-template-columns: 200px minmax(0, 1fr);
+    }
+
+    .frontendDetailFieldLabel,
+    .frontendDetailFieldValue {
+      padding: 4px 12px;
+      min-width: 0;
+    }
+
+    .frontendDetailFieldLabel {
+      color: #13233f;
+      font-weight: 500;
+      border-right: 1px solid #e5eaf3;
+      word-break: break-all;
+    }
+
+    .frontendDetailFieldValue {
+      color: #13233f;
+      word-break: break-all;
+
+      &:not(:last-child) {
+        border-right: 1px solid #e5eaf3;
+      }
+
+      :global(.log-highlight) {
+        background: #ffeb3b;
+        padding: 0 2px;
+        border-radius: 2px;
+      }
+
+      .valueSpan {
+        cursor: pointer;
+      }
+    }
+
+    .frontendDetailLinkIcon {
+      margin-right: 4px;
+      color: #0a6cff;
+    }
+
+    .frontendDetailCopyBtn {
+      padding: 0;
+      height: auto;
+      line-height: 1;
+      margin-left: 6px;
+      vertical-align: text-bottom;
+    }
+
+    .emptyValue {
+      color: #b8c0cc;
+    }
+
+    .detailRow {
+      display: flex;
+      padding: 4px 0;
+      line-height: 1.6;
+
+      &:last-child {
+        padding-bottom: 0;
+      }
+
+      .detailLabel {
+        flex-shrink: 0;
+        min-width: 180px;
+        font-weight: 500;
+        color: #1890ff;
+        margin-right: 8px;
+        word-break: keep-all;
+      }
+
+      .detailValue {
+        flex: 1;
+        color: #262626;
+        word-break: break-all;
+
+        :global(.log-highlight) {
+          background: #ffeb3b;
+          padding: 0 2px;
+          border-radius: 2px;
+        }
+        .valueSpan {
+          cursor: pointer;
+        }
+      }
+    }
+  }
+}

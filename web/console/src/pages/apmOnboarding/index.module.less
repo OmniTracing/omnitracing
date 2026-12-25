@@ -1,0 +1,170 @@
+.wrap {
+  padding: 20px 24px;
+  background: #fff;
+  min-height: calc(100vh - 60px);
+}
+
+.pageHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  .title {
+    font-size: 18px;
+    font-weight: 500;
+    color: #1f2329;
+  }
+  .backBtn {
+    cursor: pointer;
+    color: #0a6cff;
+  }
+}
+
+.stepsBar {
+  margin: 0 80px 32px;
+}
+
+.stepBody {
+  margin: 0 30px;
+  background: #fff;
+  padding: 24px;
+  border-radius: 4px;
+}
+
+.stepFooter {
+  margin: 24px 60px 0;
+  display: flex;
+  gap: 12px;
+}
+
+// 卡片选择
+.cardList {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.card {
+  flex: 0 0 342px;
+  width: 342px;
+  box-sizing: border-box;
+  padding: 20px;
+  border: 1px solid #e5e6eb;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: #fff;
+  position: relative;
+
+  &:hover {
+    border-color: #0a6cff;
+    box-shadow: 0 2px 8px rgba(10, 108, 255, 0.15);
+  }
+  .cardIcon {
+    font-size: 32px;
+    color: #0a6cff;
+    margin-bottom: 12px;
+  }
+  .cardTitle {
+    font-size: 16px;
+    font-weight: 500;
+    color: #1f2329;
+    margin-bottom: 6px;
+  }
+  .cardDesc {
+    font-size: 12px;
+    color: #86909c;
+    line-height: 1.6;
+  }
+  .cardTag {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 1px 6px;
+    font-size: 12px;
+    font-weight: 400;
+    color: #0a6cff;
+    background: #e8f2ff;
+    border-radius: 2px;
+  }
+}
+
+.cardActive {
+  border-color: #0a6cff;
+  background: #f5faff;
+}
+
+.cardDisabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  &:hover {
+    border-color: #e5e6eb;
+    box-shadow: none;
+  }
+  .disabledTag {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    font-size: 12px;
+    color: #86909c;
+    background: #f2f3f5;
+    padding: 1px 6px;
+    border-radius: 2px;
+  }
+}
+
+.guideBox {
+  .guideSection {
+    margin-bottom: 24px;
+    .guideTitle {
+      font-size: 14px;
+      font-weight: 500;
+      color: #1f2329;
+      margin-bottom: 8px;
+      &::before {
+        content: '';
+        display: inline-block;
+        width: 3px;
+        height: 14px;
+        background: #0a6cff;
+        margin-right: 8px;
+        vertical-align: -2px;
+      }
+    }
+    .guideDesc {
+      color: #4e5969;
+      margin-bottom: 8px;
+      line-height: 1.6;
+    }
+  }
+  .codeBlock {
+    background: #f7f8fa;
+    border: 1px solid #f0f0f0;
+    border-radius: 4px;
+    padding: 12px 16px;
+    font-family: Menlo, Monaco, Consolas, 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #1f2329;
+    white-space: pre-wrap;
+    position: relative;
+    overflow-x: auto;
+  }
+  .infoRow {
+    display: flex;
+    padding: 6px 0;
+    font-size: 13px;
+    .label {
+      width: 100px;
+      color: #86909c;
+    }
+    .value {
+      color: #1f2329;
+      word-break: break-all;
+    }
+  }
+}
+
+.doneWrap {
+  text-align: center;
+  padding: 40px 0;
+}

@@ -1,0 +1,216 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+processors:
+  batch/trace:
+    send_batch_size: 300
+    send_batch_max_size: 500
+  filter:
+    error_mode: ignore
+    traces:
+      span:
+        - IsMatch(instrumentation_scope.name, ".*quartz-.*")
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 85
+    spike_limit_percentage: 25
+  retroactive_sampling:
+    decision_wait: 30s
+    num_traces: 10000
+    coord_reporter_batch_size: 512
+    #    coord_reporter_batch_interval: 1s
+    coord_addr: localhost:50051
+    decision_cache:
+      sampled_cache_size: 100_000
+    policies:
+      [
+        {
+          name: filter-by-service,
+          type: string_attribute,
+          string_attribute: {
+            key: service.name,
+            values: [
+              checkout-api,
+            ],
+            enabled_regex_matching: true,
+            invert_match: true
+          }
+        },
+        {
+          name: filter-by-instrument,
+          type: string_attribute,
+          string_attribute: {
+            key: otel.library.name,
+            values: [
+              .*quartz-.*
+            ],
+            enabled_regex_matching: true,
+            invert_match: true
+          }
+        },
+        {
+          name: filter-by-httproute,
+          app_name: telemetrygen,
+          type: string_attribute,
+          string_attribute: {
+            key: http.target,
+            values: [
+              /actuator/.+
+                /metrics
+            ],
+            enabled_regex_matching: true,
+            invert_match: true
+          }
+        },
+        {
+          name: noisy-endpoint,
+          type: and,
+          and:
+            {
+              and_sub_policy:
+                [
+                  {
+                    name: service-name-policy,
+                    app_name: telemetrygen,
+                    type: string_attribute,
+                    string_attribute:
+                      {
+                        key: service.name,
+                        values: [
+                          uni_mega,
+                          uni-mega,
+                          uni-mega2,
+                          craw-scheduler,
+                        ]
+                      },
+                  },
+                  {
+                    name: probabilistic-policy,
+                    app_name: telemetrygen,
+                    type: probabilistic,
+                    probabilistic: { sampling_percentage: 0 },
+                  },
+                ],
+            },
+        },
+        {
+          # always sample if latency > 1000ms
+          name: slow_calls,
+          app_name: telemetrygen,
+          type: latency,
+          latency: {threshold_ms: 1000},
+        },
+        {
+          # always sample if there is an error
+          name: error-sampling,
+          app_name: telemetrygen,
+          type: and,
+          and:
+            {
+              and_sub_policy:
+                [
+                  {
+                    name: trace-status-policy,
+                    app_name: telemetrygen,
+                    type: status_code,
+                    status_code: { status_codes: [ERROR] },
+                  },
+                ],
+            },
+        },
+        {
+          # always sample if the force_sample attribute is set to true
+          name: service-force-sample,
+          type: boolean_attribute,
+          boolean_attribute: { key: service.force_sample, value: true },
+        },
+        {
+          name: probabilistic-policy,
+          type: probabilistic,
+          probabilistic: { sampling_percentage: 0.6 },
+        },
+        {
+          name: test-policy-12,
+          type: ottl_condition,
+          ottl_condition: {
+            error_mode: ignore,
+            span: [
+              "attributes[\"test_attr_key_1\"] == \"test_attr_val_1\"",
+              "attributes[\"test_attr_key_3\"] != \"test_attr_val_1\"",
+            ],
+            spanevent: [
+              "name != \"test_span_event_name\"",
+              "attributes[\"test_event_attr_key_2\"] != \"test_event_attr_val_1\"",
+            ]
+          }
+        },
+        {
+          name: composite-policy-1,
+          type: composite,
+          composite:
+            {
+              max_total_spans_per_second: 1000,
+              policy_order: [ test-composite-policy-1, test-composite-policy-2, test-composite-policy-3 ],
+              composite_sub_policy:
+                [
+                  {
+                    name: test-composite-policy-1,
+                    type: numeric_attribute,
+                    numeric_attribute: { key: key1, min_value: 50 }
+                  },
+                  {
+                    name: test-composite-policy-2,
+                    type: string_attribute,
+                    string_attribute: { key: key2, values: [ value1, value2 ] }
+                  },
+                  {
+                    name: test-composite-policy-3,
+                    type: always_sample
+                  }
+                ],
+              rate_allocation:
+                [
+                  {
+                    policy: test-composite-policy-1,
+                    percent: 70
+                  },
+                  {
+                    policy: test-composite-policy-2,
+                    percent: 25
+                  }
+                ]
+            }
+        },
+        {
+          name: probabilistic-policy-lyontest,
+          type: probabilistic,
+          probabilistic: { sampling_percentage: 51 },
+        },
+
+        {
+          name: trace-status-policy,
+          type: status_code,
+          status_code: { status_codes: [ ERROR ] },
+        },
+      ]
+
+
+exporters:
+  debug:
+    verbosity: detailed
+  otlp: # ctol 后端地址
+    endpoint: otelcol-omni-gateway:4317
+    tls:
+      insecure: true
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter,filter,retroactive_sampling,batch/trace]
+      exporters: [otlp, debug]
+  telemetry:
+    logs:
+      level: debug

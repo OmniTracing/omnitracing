@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.omnitracing.observation.ai.mapper.ChatFeedbackMapper">
+
+    <!-- 原子 upsert：INSERT ON DUPLICATE KEY UPDATE -->
+    <!-- 唯一约束 uk_message_user (message_id, feedback_user) 保证幂等 -->
+    <!-- ON DUPLICATE KEY UPDATE 复活逻辑删除的旧行（is_deleted=0），updated_at 由 DDL ON UPDATE CURRENT_TIMESTAMP 自动刷新 -->
+    <insert id="upsertFeedback" parameterType="io.omnitracing.observation.ai.entity.ChatFeedbackPO">
+        INSERT INTO obs_ai_message_feedback
+            (message_id, session_id, feedback_type, feedback_content, feedback_user, is_deleted)
+        VALUES
+            (#{messageId}, #{sessionId}, #{feedbackType}, #{feedbackContent}, #{feedbackUser}, 0)
+        ON DUPLICATE KEY UPDATE
+            session_id       = VALUES(session_id),
+            feedback_type    = VALUES(feedback_type),
+            feedback_content = VALUES(feedback_content),
+            is_deleted       = 0
+    </insert>
+
+</mapper>

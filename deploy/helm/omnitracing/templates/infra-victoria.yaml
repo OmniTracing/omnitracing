@@ -1,0 +1,135 @@
+{{- if .Values.infra.victoriaMetrics.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vm-data
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: {{ .Values.global.storageClass }}
+  resources:
+    requests:
+      storage: {{ .Values.infra.victoriaMetrics.storage }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: victoria-metrics
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: victoria-metrics }
+  template:
+    metadata:
+      labels:
+        app: victoria-metrics
+        {{- include "omnitracing.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: victoria-metrics
+          image: {{ .Values.infra.victoriaMetrics.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          args:
+            - "-storageDataPath=/storage"
+            - "-retentionPeriod={{ .Values.infra.victoriaMetrics.retentionPeriod }}"
+            - "-httpListenAddr=:8428"
+            - "-memory.allowedPercent=40"
+          ports:
+            - containerPort: 8428
+              name: http
+          volumeMounts:
+            - name: data
+              mountPath: /storage
+          readinessProbe:
+            httpGet: { path: /health, port: 8428 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources: {{- toYaml .Values.infra.victoriaMetrics.resources | nindent 12 }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vm-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: victoria-metrics
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  selector: { app: victoria-metrics }
+  ports:
+    - name: http
+      port: 8428
+      targetPort: 8428
+{{- end }}
+---
+{{- if .Values.infra.victoriaLogs.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vl-data
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: {{ .Values.global.storageClass }}
+  resources:
+    requests:
+      storage: {{ .Values.infra.victoriaLogs.storage }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: victoria-logs
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: victoria-logs }
+  template:
+    metadata:
+      labels:
+        app: victoria-logs
+        {{- include "omnitracing.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: victoria-logs
+          image: {{ .Values.infra.victoriaLogs.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          args:
+            - "-storageDataPath=/vlogs"
+            - "-retentionPeriod={{ .Values.infra.victoriaLogs.retentionPeriod }}"
+            - "-httpListenAddr=:9428"
+            - "-memory.allowedPercent=40"
+          ports:
+            - containerPort: 9428
+              name: http
+          volumeMounts:
+            - name: data
+              mountPath: /vlogs
+          readinessProbe:
+            httpGet: { path: /health, port: 9428 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources: {{- toYaml .Values.infra.victoriaLogs.resources | nindent 12 }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vl-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: victoria-logs
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  selector: { app: victoria-logs }
+  ports:
+    - name: http
+      port: 9428
+      targetPort: 9428
+{{- end }}

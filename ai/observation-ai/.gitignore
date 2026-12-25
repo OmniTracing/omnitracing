@@ -1,0 +1,55 @@
+/target/
+!.mvn/wrapper/maven-wrapper.jar
+.idea/sonarlint/issuestore/index.pb
+
+### modus
+/modus/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/build/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+LOG_PATH_IS_UNDEFINED/
+
+**/target/
+.flattened-pom.xml
+*/.flattened-pom.xml
+
+.idea/
+*/.idea/
+
+
+design_document/
+
+.claude
+.agents
+.codex
+.modus
+sql
+modus
+.vscode
+AGENTS.md
+CLAUDE.md
+.opencode
+.omo
+.yapi-project.local.json
+.opencode

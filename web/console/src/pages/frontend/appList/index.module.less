@@ -1,0 +1,187 @@
+.container {
+  padding: 20px;
+}
+
+/* 搜索栏 */
+.searchBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* 分页栏 */
+.paginationBar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+/* 卡片网格 - 一行3个 */
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+/* 单张应用卡片 */
+.appCard {
+  padding: 12px 10px;
+  border-radius: 4px;
+  border: 2px solid #edf1f7;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+
+  &:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  }
+}
+
+/* 卡片头部 */
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px 10px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.cardIcon {
+  color: #0a6cff;
+  font-size: 14px;
+}
+
+.cardTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.85);
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardSubtitle {
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+
+.cardHeaderIcon {
+  color: rgba(0, 0, 0, 0.35);
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover {
+    color: #1890ff;
+  }
+}
+
+.cardHeaderRight {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 卡片主体 */
+.cardBody {
+  padding: 12px 14px;
+}
+
+/* 指标网格 - 2 列 */
+.metricsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+/* 单个指标项 */
+.metricItem {
+  min-width: 0;
+  background: #f6f8fb;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  padding: 12px 14px;
+  max-width: 100%;
+  min-width: 150px;
+  height: 100px;
+  font-size: 14px;
+  line-height: 16px;
+  cursor: pointer;
+  position: relative;
+}
+
+/* 指标行：标题(左) + 数值(右) */
+.metricRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.metricTitle {
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.45);
+  flex-shrink: 0;
+}
+
+.metricValue {
+  font-size: 16px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.85);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+
+/* 明细列表 */
+.metricDetailList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+/* 单条明细：key(左) + value(右) */
+.metricDetail {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.metricDetailKey {
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.45);
+  flex-shrink: 0;
+}
+
+.metricDetailValue {
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.65);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.metricError {
+  color: #f5222d !important;
+}
+
+/* 响应式 */
+@media (max-width: 1400px) {
+  .cardGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .cardGrid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.omnitracing.alerthub.repository.mapper.HubAlertDispatchRelationMapper">
+
+    <resultMap id="BaseResultMap" type="io.omnitracing.alerthub.repository.domain.HubAlertDispatchRelationPO">
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="service_name" jdbcType="VARCHAR" property="serviceName"/>
+        <result column="http_url" jdbcType="VARCHAR" property="httpUrl"/>
+        <result column="dubbo_api" jdbcType="VARCHAR" property="dubboApi"/>
+        <result column="ip" jdbcType="VARCHAR" property="ip"/>
+        <result column="user_id" jdbcType="INTEGER" property="userId"/>
+        <result column="deleted" jdbcType="VARCHAR" property="deleted"/>
+        <result column="create_by" jdbcType="VARCHAR" property="createBy"/>
+        <result column="create_at" jdbcType="TIMESTAMP" property="createAt"/>
+        <result column="update_by" jdbcType="VARCHAR" property="updateBy"/>
+        <result column="update_at" jdbcType="TIMESTAMP" property="updateAt"/>
+    </resultMap>
+
+
+    <select id="queryRelations" resultMap="BaseResultMap"
+            parameterType="io.omnitracing.alerthub.repository.domain.HubAlertDispatchRelationPO">
+        select * from hub_alert_dispatch_relation
+        where false
+        <if test="serviceName != null and serviceName != ''">
+           or (service_name = #{serviceName} and dubbo_api='' and http_url='' and ip='')
+        </if>
+        <if test="dubboApi != null and dubboApi != ''">
+           or (dubbo_api = #{dubboApi})
+        </if>
+        <if test="httpUrl != null and httpUrl != ''">
+           or (http_url=#{httpUrl})
+        </if>
+        <if test="ip != null and ip != ''">
+           or (ip=#{ip})
+        </if>
+    </select>
+
+</mapper>

@@ -1,0 +1,53 @@
+.logList {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid #e8e8e8;
+  border-radius: 4px;
+  background: #fff;
+  margin-top: 8px;
+
+  .virtualListWrapper {
+    flex: 1;
+    overflow: hidden;
+
+    :global(.ant-spin-nested-loading),
+    :global(.ant-spin-container) {
+      height: 100%;
+    }
+  }
+
+  .empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+  }
+
+  .virtualList {
+    height: 100% !important;
+    overflow-y: auto !important;
+  }
+
+  .loadingMore {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    color: #8c8c8c;
+    font-size: 12px;
+    border-top: 1px solid #f0f0f0;
+    flex-shrink: 0;
+  }
+
+  .noMore {
+    text-align: center;
+    padding: 12px;
+    color: #8c8c8c;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+}

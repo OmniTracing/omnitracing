@@ -1,0 +1,53 @@
+.content {
+  display: flex;
+  height: 100%;
+  padding-top: 10px;
+  .siderWrapper {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    height: 100%;
+    margin-right: 10px;
+  }
+  .sider {
+    width: 311px;
+    flex-shrink: 0;
+    padding: 0 20px 20px 0;
+    border-right: 1px solid #ebeff5;
+    overflow: auto;
+    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .siderCollapsed {
+    width: 0;
+    overflow: hidden;
+    padding: 0;
+  }
+  .collapseBtn {
+    position: absolute;
+    right: -8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 8px;
+    height: 50px;
+    background-color: #3370ff;
+    clip-path: polygon(0 0, 100% 20%, 100% 80%, 0 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+
+    .icon {
+      font-size: 10px;
+      color: #fff;
+    }
+  }
+  .list {
+    overflow: auto;
+    padding-bottom: 20px;
+    flex: 1;
+    :global .ant-table {
+      margin-top: 0 !important;
+    }
+  }
+}

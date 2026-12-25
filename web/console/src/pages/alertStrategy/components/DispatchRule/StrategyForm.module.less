@@ -1,0 +1,68 @@
+.title {
+  display: flex;
+  align-items: center;
+  padding-bottom: 10px;
+  font-size: 16px;
+  font-weight: bold;
+  .circle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: #0052d9;
+    color: #fff;
+    margin-right: 5px;
+  }
+}
+.mt40 {
+  margin-top: 40px;
+}
+.ml20 {
+  margin: 0 10px 0 20px;
+}
+.ml8 {
+  margin: 0 10px 0 8px;
+}
+.templateRow {
+  display: flex;
+  align-items: baseline;
+  .select {
+    width: 260px;
+    margin: 0 10px;
+  }
+}
+.row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.valueSelect {
+  :global {
+    .ant-select-selection-overflow-item {
+      max-width: 98%;
+    }
+  }
+}
+.horizontal {
+  :global {
+    .ant-form-item-row {
+      display: flex;
+      flex-direction: row;
+      .ant-form-item-label {
+        padding: 0;
+        margin-right: 10px;
+        label {
+          display: inline-flex;
+          align-items: center;
+          max-width: 100%;
+          height: 32px;
+        }
+      }
+      .ant-form-item-control {
+        max-width: 58%;
+      }
+    }
+  }
+}

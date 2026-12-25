@@ -1,0 +1,324 @@
+{{- if .Values.apps.observeDataServer.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: observe-data-server
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.apps.observeDataServer.replicas }}
+  selector: { matchLabels: { app: observe-data-server } }
+  template:
+    metadata:
+      labels:
+        app: observe-data-server
+        {{- include "omnitracing.labels" . | nindent 8 }}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: observe-data-server
+          image: {{ .Values.apps.observeDataServer.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          env:
+            - name: JAVA_OPTS
+              value: {{ .Values.apps.observeDataServer.javaOpts | quote }}
+            - name: SPRING_MAIN_ALLOW_CIRCULAR_REFERENCES
+              value: "true"
+            - name: MYSQL_HOST
+              value: mysql
+            - name: MYSQL_DATABASE
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: mysql-database } }
+            - name: MYSQL_USERNAME
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: mysql-user } }
+            - name: MYSQL_PASSWORD
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: mysql-password } }
+            - name: REDIS_HOST
+              value: redis
+            - name: REDISSON_ADDRESS
+              value: redis://redis:6379
+            - name: VICTORIA_METRICS_URL
+              value: http://victoria-metrics:8428
+            - name: METRIC_GROUP_REDIS_CACHE_MINUTES
+              value: "10"
+            - name: VICTORIA_LOGS_URL
+              value: http://victoria-logs:9428/select/logsql
+            - name: ELASTICSEARCH_URL
+              value: http://elasticsearch:9200
+            - name: NEBULA_ENABLED
+              value: "true"
+            - name: NEBULA_HOST
+              value: nebula-graphd
+            - name: NEBULA_PORT
+              value: "9669"
+            - name: NEBULA_SPACE
+              value: {{ .Values.secrets.nebulaSpace | quote }}
+            - name: NEBULA_USERNAME
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: nebula-user } }
+            - name: NEBULA_PASSWORD
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: nebula-password } }
+          ports:
+            - containerPort: 8080
+              name: http
+          readinessProbe:
+            tcpSocket: { port: 8080 }
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          resources: {{- toYaml .Values.apps.observeDataServer.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: observe-data-server
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  selector: { app: observe-data-server }
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+{{- end }}
+---
+{{- if .Values.apps.dataApiServer.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: data-api-server
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.apps.dataApiServer.replicas }}
+  selector: { matchLabels: { app: data-api-server } }
+  template:
+    metadata:
+      labels:
+        app: data-api-server
+        {{- include "omnitracing.labels" . | nindent 8 }}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: data-api-server
+          image: {{ .Values.apps.dataApiServer.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          env:
+            - name: JAVA_OPTS
+              value: {{ .Values.apps.dataApiServer.javaOpts | quote }}
+            - name: OBSERVE_DATA_SERVER_URL
+              value: http://observe-data-server:8080
+            - name: ALERTHUB_SERVER_URL
+              value: http://alerthub:8080
+            - name: UI_CONSOLE_URL
+              value: http://ui-console:17000
+          ports:
+            - containerPort: 8080
+              name: http
+          readinessProbe:
+            httpGet: { path: /actuator/health, port: 8080 }
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          resources: {{- toYaml .Values.apps.dataApiServer.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: data-api-server
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  selector: { app: data-api-server }
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+{{- end }}
+---
+{{- if .Values.apps.alerthub.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alerthub
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.apps.alerthub.replicas }}
+  selector: { matchLabels: { app: alerthub } }
+  template:
+    metadata:
+      labels:
+        app: alerthub
+        {{- include "omnitracing.labels" . | nindent 8 }}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: alerthub
+          image: {{ .Values.apps.alerthub.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          env:
+            - name: JAVA_OPTS
+              value: {{ .Values.apps.alerthub.javaOpts | quote }}
+            - name: SPRING_MAIN_ALLOW_CIRCULAR_REFERENCES
+              value: "true"
+            - name: MYSQL_HOST
+              value: mysql
+            - name: MYSQL_DB
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: mysql-database } }
+            - name: MYSQL_USERNAME
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: mysql-user } }
+            - name: MYSQL_PASSWORD
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: mysql-password } }
+            - name: REDIS_HOST
+              value: redis
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+            - name: SPRING_KAFKA_CONSUMER_GROUP_ID
+              value: alerthub
+            - name: ES_HOST
+              value: elasticsearch
+            - name: ES_PORT
+              value: "9200"
+            - name: OBSERVATION_AI_URL
+              value: http://observation-ai:8080
+            - name: DATA_COLLECTOR_URL
+              value: http://data-collector:8080
+            - name: UI_CONSOLE_URL
+              value: http://ui-console:17000
+          ports:
+            - containerPort: 8080
+              name: http
+          readinessProbe:
+            tcpSocket: { port: 8080 }
+            initialDelaySeconds: 25
+            periodSeconds: 10
+          resources: {{- toYaml .Values.apps.alerthub.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alerthub
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  selector: { app: alerthub }
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+{{- end }}
+---
+{{- if .Values.apps.dataCollector.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: data-collector
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.apps.dataCollector.replicas }}
+  selector: { matchLabels: { app: data-collector } }
+  template:
+    metadata:
+      labels:
+        app: data-collector
+        {{- include "omnitracing.labels" . | nindent 8 }}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: data-collector
+          image: {{ .Values.apps.dataCollector.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          env:
+            - name: JAVA_OPTS
+              value: {{ .Values.apps.dataCollector.javaOpts | quote }}
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:mysql://mysql:3306/{{ .Values.secrets.mysqlDatabase }}?useUnicode=true&characterEncoding=utf-8&serverTimezone=GMT%2B8&useSSL=false&allowPublicKeyRetrieval=true"
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: mysql-user } }
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: mysql-password } }
+            - name: SPRING_REDIS_HOST
+              value: redis
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+            - name: METRIC_PROMETHEUS_WRITE_URL
+              value: http://victoria-metrics:8428/api/v1/import/prometheus
+          ports:
+            - containerPort: 8080
+              name: http
+          readinessProbe:
+            tcpSocket: { port: 8080 }
+            initialDelaySeconds: 25
+            periodSeconds: 10
+          resources: {{- toYaml .Values.apps.dataCollector.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: data-collector
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  selector: { app: data-collector }
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+{{- end }}
+---
+{{- if .Values.apps.observationAi.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: observation-ai
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.apps.observationAi.replicas }}
+  selector: { matchLabels: { app: observation-ai } }
+  template:
+    metadata:
+      labels:
+        app: observation-ai
+        {{- include "omnitracing.labels" . | nindent 8 }}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: observation-ai
+          image: {{ .Values.apps.observationAi.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          env:
+            - name: JAVA_OPTS
+              value: {{ .Values.apps.observationAi.javaOpts | quote }}
+            - name: SPRING_PROFILES_ACTIVE
+              value: local
+            - name: MYSQL_HOST
+              value: mysql
+            - name: MYSQL_DB
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: mysql-database } }
+            - name: MYSQL_USERNAME
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: mysql-user } }
+            - name: MYSQL_PASSWORD
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: mysql-password } }
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+            - name: REDIS_ADDRESS
+              value: redis://redis:6379
+            - name: DIAGNOSIS_AGENT_PROVIDER
+              value: openai
+            - name: DIAGNOSIS_AGENT_ENDPOINT
+              value: {{ .Values.secrets.openaiEndpoint | quote }}
+            - name: DIAGNOSIS_AGENT_MODEL
+              value: {{ .Values.secrets.openaiModel | quote }}
+            - name: DIAGNOSIS_AGENT_TOKEN
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: openai-token } }
+          ports:
+            - containerPort: 8080
+              name: http
+          readinessProbe:
+            tcpSocket: { port: 8080 }
+            initialDelaySeconds: 25
+            periodSeconds: 10
+          resources: {{- toYaml .Values.apps.observationAi.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: observation-ai
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  selector: { app: observation-ai }
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+{{- end }}

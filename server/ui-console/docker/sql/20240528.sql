@@ -1,0 +1,1 @@
+alter table alert_rule ADD COLUMN `log_alert_rule_config` text default NULL comment '日志告警规则配置';

@@ -1,0 +1,131 @@
+global:
+  imagePullPolicy: IfNotPresent
+  storageClass: local-path
+
+secrets:
+  mysqlRootPassword: "omnitracing-root-pass"
+  mysqlUser: "omnitracing"
+  mysqlPassword: "omnitracing-pass"
+  mysqlDatabase: "omnitracing"
+  jwtSigningKey: "omnitracing-jwt-change-me"
+  nebulaUser: "root"
+  nebulaPassword: "nebula"
+  nebulaSpace: "common"
+  openaiEndpoint: ""
+  openaiToken: ""
+  openaiModel: "gpt-4o-mini"
+
+infra:
+  mysql:
+    enabled: true
+    image: mysql:8.0
+    storage: 1Gi
+    extraArgs: []
+    resources: {}
+  redis:
+    enabled: true
+    image: redis:7-alpine
+    maxmemory: "64mb"
+    resources: {}
+  victoriaMetrics:
+    enabled: true
+    image: victoriametrics/victoria-metrics:v1.106.1
+    storage: 1Gi
+    retentionPeriod: "3d"
+    resources: {}
+  victoriaLogs:
+    enabled: true
+    image: victoriametrics/victoria-logs:v1.56.0
+    storage: 1Gi
+    retentionPeriod: "3d"
+    resources: {}
+  elasticsearch:
+    enabled: true
+    image: elasticsearch:7.17.24
+    javaOpts: "-Xms512m -Xmx512m"
+    storage: 2Gi
+    resources: {}
+  kafka:
+    enabled: true
+    image: apache/kafka:3.9.0
+    heapOpts: "-Xms256m -Xmx512m"
+    resources: {}
+  jaeger:
+    enabled: true
+    ingesterImage: jaegertracing/jaeger-ingester:1.62.0
+    queryImage: jaegertracing/jaeger-query:1.62.0
+    kafkaTopic: "jaeger-spans"
+    resources: {}
+  nebula:
+    enabled: true
+    metadImage: vesoft/nebula-metad:v3.8.0
+    storagedImage: vesoft/nebula-storaged:v3.8.0
+    graphdImage: vesoft/nebula-graphd:v3.8.0
+    consoleImage: vesoft/nebula-console:v3.8.0
+    storage: 512Mi
+    resources: {}
+  grafana:
+    enabled: true
+    image: grafana/grafana:11.3.0
+    resources: {}
+
+apps:
+  coordinator:
+    enabled: true
+    image: omnitracing/coordinator:demo
+    replicas: 1
+    resources: {}
+  otelcolGateway:
+    enabled: true
+    image: omnitracing/otelcol-omni-gateway:demo
+    replicas: 1
+    resources: {}
+  otelcolAgent:
+    enabled: true
+    image: omnitracing/otelcol-omni-agent:demo
+    replicas: 1
+    resources: {}
+  uiConsole:
+    enabled: true
+    image: omnitracing/ui-console:demo
+    replicas: 1
+    resources: {}
+  webConsole:
+    enabled: true
+    image: omnitracing/web-console:demo
+    replicas: 1
+    resources: {}
+  observeDataServer:
+    enabled: true
+    image: omnitracing/observe-data-server:demo
+    replicas: 1
+    javaOpts: "-Xms96m -Xmx256m -XX:MaxMetaspaceSize=128m"
+    resources: {}
+  dataApiServer:
+    enabled: true
+    image: omnitracing/data-api-server:demo
+    replicas: 1
+    javaOpts: "-Xms96m -Xmx256m -XX:MaxMetaspaceSize=128m"
+    resources: {}
+  alerthub:
+    enabled: true
+    image: omnitracing/alerthub:demo
+    replicas: 1
+    javaOpts: "-Xms96m -Xmx256m -XX:MaxMetaspaceSize=128m"
+    resources: {}
+  dataCollector:
+    enabled: true
+    image: omnitracing/data-collector:demo
+    replicas: 1
+    javaOpts: "-Xms96m -Xmx256m -XX:MaxMetaspaceSize=128m"
+    resources: {}
+  observationAi:
+    enabled: true
+    image: omnitracing/observation-ai:demo
+    replicas: 1
+    javaOpts: "-Xms96m -Xmx256m -XX:MaxMetaspaceSize=128m"
+    resources: {}
+
+ingress:
+  enabled: true
+  className: traefik

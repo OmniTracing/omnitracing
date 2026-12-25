@@ -1,0 +1,73 @@
+{{- if .Values.infra.elasticsearch.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: es-data
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: {{ .Values.global.storageClass }}
+  resources:
+    requests:
+      storage: {{ .Values.infra.elasticsearch.storage }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: elasticsearch
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: elasticsearch }
+  template:
+    metadata:
+      labels:
+        app: elasticsearch
+        {{- include "omnitracing.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: elasticsearch
+          image: {{ .Values.infra.elasticsearch.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          env:
+            - name: discovery.type
+              value: single-node
+            - name: xpack.security.enabled
+              value: "false"
+            - name: xpack.ml.enabled
+              value: "false"
+            - name: ES_JAVA_OPTS
+              value: {{ .Values.infra.elasticsearch.javaOpts | quote }}
+            - name: cluster.routing.allocation.disk.threshold_enabled
+              value: "false"
+          ports:
+            - containerPort: 9200
+              name: http
+          volumeMounts:
+            - name: data
+              mountPath: /usr/share/elasticsearch/data
+          readinessProbe:
+            httpGet: { path: /_cluster/health, port: 9200 }
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          resources: {{- toYaml .Values.infra.elasticsearch.resources | nindent 12 }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: es-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: elasticsearch
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  selector: { app: elasticsearch }
+  ports:
+    - name: http
+      port: 9200
+      targetPort: 9200
+{{- end }}

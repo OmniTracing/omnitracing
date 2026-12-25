@@ -1,0 +1,7 @@
+{"traceState":{"t1":"absent","t2":"absent"},"reported":{"t1":false,"t2":false},"published":{"t1":false,"t2":false}}
+{"traceState":{"t1":"buffered","t2":"absent"},"reported":{"t1":false,"t2":false},"published":{"t1":false,"t2":false}}
+{"traceState":{"t1":"buffered","t2":"absent"},"reported":{"t1":true,"t2":false},"published":{"t1":false,"t2":false}}
+{"traceState":{"t1":"buffered","t2":"absent"},"reported":{"t1":true,"t2":false},"published":{"t1":true,"t2":false}}
+{"traceState":{"t1":"flushed","t2":"absent"},"reported":{"t1":true,"t2":false},"published":{"t1":true,"t2":false}}
+{"traceState":{"t1":"flushed","t2":"buffered"},"reported":{"t1":true,"t2":false},"published":{"t1":true,"t2":false}}
+{"traceState":{"t1":"flushed","t2":"expired"},"reported":{"t1":true,"t2":false},"published":{"t1":true,"t2":false}}

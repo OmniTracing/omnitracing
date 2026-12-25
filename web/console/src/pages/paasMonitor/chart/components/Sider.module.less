@@ -1,0 +1,24 @@
+.sider {
+  height: 100%;
+  border-left: 2px solid rgb(228, 229, 235);
+  line-height: 28px;
+  flex-shrink: 0;
+  padding-right: 100px;
+  overflow-y: scroll;
+  .menuItem {
+    padding-left: 14px;
+    font-weight: 600;
+  }
+  .menuItemSub {
+    padding-left: 28px;
+    cursor: pointer;
+    div {
+      &:hover {
+        color: #0052d9;
+      }
+      &.active {
+        color: #0052d9;
+      }
+    }
+  }
+}

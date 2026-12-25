@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.omnitracing.alerthub.repository.mapper.SilenceRulePeriodMapper">
+
+    <resultMap id="BaseResultMap" type="io.omnitracing.alerthub.repository.domain.SilenceRulePeriodPO">
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="time_filter_id" jdbcType="INTEGER" property="timeFilterId"/>
+        <result column="repeat_weekday" jdbcType="VARCHAR" property="repeatWeekdays"/>
+        <result column="start" jdbcType="VARCHAR" property="start"/>
+        <result column="end" jdbcType="VARCHAR" property="end"/>
+        <result column="create_by" jdbcType="VARCHAR" property="createBy"/>
+        <result column="create_at" jdbcType="TIMESTAMP" property="createAt"/>
+        <result column="update_by" jdbcType="VARCHAR" property="updateBy"/>
+        <result column="update_at" jdbcType="TIMESTAMP" property="updateAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, time_filter_id, repeat_weekday, start, end, create_by, create_at, update_by, update_at
+    </sql>
+
+</mapper>

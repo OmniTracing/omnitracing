@@ -1,0 +1,19 @@
+.text-clamp-inner {
+  display: flex;
+  word-break: break-all;
+
+  .text-inner {
+    position: relative;
+    // text-align: justify;
+    &::before {
+      content: "";
+      float: right;
+      height: calc(100% - 13px);
+    }
+    .btn {
+      float: right;
+      clear: both;
+      margin: -5px 0 0 5px;
+    }
+  }
+}

@@ -1,0 +1,40 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  .header {
+    margin-bottom: 10px;
+  }
+  .content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 10px 0px;
+  }
+}
+.flex {
+  flex: 1;
+  overflow: auto;
+  .wrapper {
+    display: flex;
+    height: 100%;
+    overflow: hidden;
+    .left {
+      background: #f7f9fb;
+      // padding: 20px 10px;
+      height: 100%;
+      flex-shrink: 0;
+    }
+    .right {
+      flex: 1;
+      margin-left: 16px;
+      // overflow-y: scroll;
+      overflow: auto;
+      :global {
+        .ant-table {
+          margin-top: 0;
+        }
+      }
+    }
+  }
+}

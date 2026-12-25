@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.omnitracing.alerthub.repository.mapper.HisIncidentMapper">
+
+    <resultMap id="BaseResultMap" type="io.omnitracing.alerthub.repository.domain.HisIncidentPO">
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="incident_id" jdbcType="VARCHAR" property="incidentId"/>
+        <result column="group_id" jdbcType="BIGINT" property="groupId"/>
+        <result column="group_name" jdbcType="VARCHAR" property="groupName"/>
+        <result column="datasource_id" jdbcType="BIGINT" property="datasourceId"/>
+        <result column="title" jdbcType="VARCHAR" property="title"/>
+        <result column="description" jdbcType="VARCHAR" property="description"/>
+        <result column="hash" jdbcType="VARCHAR" property="hash"/>
+        <result column="severity" jdbcType="INTEGER" property="severity"/>
+        <result column="status" jdbcType="INTEGER" property="status"/>
+        <result column="root_cause" jdbcType="VARCHAR" property="rootCause"/>
+        <result column="impact" jdbcType="VARCHAR" property="impact"/>
+        <result column="resolution" jdbcType="VARCHAR" property="resolution"/>
+        <result column="progress" jdbcType="VARCHAR" property="progress"/>
+        <result column="start_time" jdbcType="BIGINT" property="startTime"/>
+        <result column="last_time" jdbcType="BIGINT" property="lastTime"/>
+        <result column="recover_time" jdbcType="BIGINT" property="recoverTime"/>
+        <result column="ack_time" jdbcType="BIGINT" property="ackTime"/>
+        <result column="close_time" jdbcType="BIGINT" property="closeTime"/>
+        <result column="alert_cnt" jdbcType="BIGINT" property="alertCnt"/>
+        <result column="aggr_mode" jdbcType="VARCHAR" property="aggrMode"/>
+        <result column="snoozed_before" jdbcType="BIGINT" property="snoozedBefore"/>
+        <result column="labels" jdbcType="VARCHAR" property="labels"/>
+        <result column="creator_id" jdbcType="VARCHAR" property="creatorId"/>
+        <result column="closer_id" jdbcType="VARCHAR" property="closerId"/>
+        <result column="detail_url" jdbcType="VARCHAR" property="detailUrl"/>
+
+        <result column="create_by" jdbcType="VARCHAR" property="createBy"/>
+        <result column="create_at" jdbcType="TIMESTAMP" property="createAt"/>
+        <result column="update_by" jdbcType="VARCHAR" property="updateBy"/>
+        <result column="update_at" jdbcType="TIMESTAMP" property="updateAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, incident_id, group_id, group_name, datasource_id, title, description, hash, severity, status, root_cause,
+        impact, resolution, progress, start_time, last_time, recover_time, ack_time, close_time, alert_cnt, aggr_mode,
+        snoozed_before, labels, creator_id, closer_id, detail_url, create_by, create_at, update_by, update_at
+    </sql>
+
+    <insert id="saveIncident">
+        insert into hub_his_incidents
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="incidentId != null">incident_id,</if>
+            <if test="groupId != null">group_id,</if>
+            <if test="groupName != null">group_name,</if>
+            <if test="datasourceId != null">datasource_id,</if>
+            <if test="title != null">title,</if>
+            <if test="description != null">description,</if>
+            <if test="hash != null">hash,</if>
+            <if test="severity != null">severity,</if>
+            <if test="status != null">status,</if>
+            <if test="rootCause != null">root_cause,</if>
+            <if test="impact != null">impact,</if>
+            <if test="resolution != null">resolution,</if>
+            <if test="progress != null">progress,</if>
+            <if test="startTime != null">start_time,</if>
+            <if test="lastTime != null">last_time,</if>
+            <if test="recoverTime != null">recover_time,</if>
+            <if test="ackTime != null">ack_time,</if>
+            <if test="closeTime != null">close_time,</if>
+            <if test="alertCnt != null">alert_cnt,</if>
+            <if test="aggrMode != null">aggr_mode,</if>
+            <if test="snoozedBefore != null">snoozed_before,</if>
+            <if test="labels != null">labels,</if>
+            <if test="creatorId != null">creator_id,</if>
+            <if test="closerId != null">closer_id,</if>
+            <if test="detailUrl != null">detail_url,</if>
+        </trim>
+        values
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="incidentId != null">#{incident_id,jdbcType=VARCHAR},</if>
+            <if test="groupId != null">#{group_id,jdbcType=INTEGER},</if>
+            <if test="groupName != null">#{group_name,jdbcType=VARCHAR},</if>
+            <if test="datasourceId != null">#{datasource_id,jdbcType=INTEGER},</if>
+            <if test="title != null">#{title,jdbcType=VARCHAR},</if>
+            <if test="description != null">#{description,jdbcType=VARCHAR},</if>
+            <if test="hash != null">#{hash,jdbcType=VARCHAR},</if>
+            <if test="severity != null">#{severity,jdbcType=INTEGER},</if>
+            <if test="status != null">#{status,jdbcType=INTEGER},</if>
+            <if test="rootCause != null">#{root_cause,jdbcType=VARCHAR},</if>
+            <if test="impact != null">#{impact,jdbcType=VARCHAR},</if>
+            <if test="resolution != null">#{resolution,jdbcType=VARCHAR},</if>
+            <if test="progress != null">#{progress,jdbcType=VARCHAR},</if>
+            <if test="startTime != null">#{start_time,jdbcType=BIGINT},</if>
+            <if test="lastTime != null">#{last_time,jdbcType=BIGINT},</if>
+            <if test="recoverTime != null">#{recover_time,jdbcType=BIGINT},</if>
+            <if test="ackTime != null">#{ack_time,jdbcType=BIGINT},</if>
+            <if test="closeTime != null">#{close_time,jdbcType=BIGINT},</if>
+            <if test="alertCnt != null">#{alert_cnt,jdbcType=BIGINT},</if>
+            <if test="aggrMode != null">#{aggr_mode,jdbcType=VARCHAR},</if>
+            <if test="snoozedBefore != null">#{snoozed_before,jdbcType=BIGINT},</if>
+            <if test="labels != null">#{labels,jdbcType=VARCHAR},</if>
+            <if test="creatorId != null">#{creator_id,jdbcType=VARCHAR},</if>
+            <if test="closerId != null">#{closer_id,jdbcType=VARCHAR},</if>
+            <if test="detailUrl != null">#{detail_url,jdbcType=VARCHAR},</if>
+        </trim>
+    </insert>
+
+    <select id="countAckTime" resultType="java.lang.Integer">
+        select count(1) from hub_his_incidents where
+        <if test="bizGroupIdList != null">
+            group_id in
+            <foreach item="item" collection="bizGroupIdList" index="index" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            and
+        </if>
+        ack_time>0 and start_time &lt;= ack_time and start_time &gt;= #{startTime} and start_time &lt;= #{endTime}
+    </select>
+
+    <select id="queryAckTimeByOffset" resultType="java.lang.Integer">
+        select ack_time-start_time from hub_his_incidents where
+        <if test="bizGroupIdList != null">
+            group_id in
+            <foreach item="item" collection="bizGroupIdList" index="index" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            and
+        </if>
+        ack_time>0
+        and start_time &lt;= ack_time
+        and start_time &gt;= #{startTime}
+        and start_time &lt;= #{endTime}
+        order by (ack_time-start_time) asc
+        limit #{offset},1
+    </select>
+
+    <select id="countCloseTime" resultType="java.lang.Integer">
+        select count(1) from hub_his_incidents where
+        <if test="bizGroupIdList != null">
+            group_id in
+            <foreach item="item" collection="bizGroupIdList" index="index" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            and
+        </if>
+        close_time>0
+        and start_time &lt;= close_time
+        and start_time &gt;= #{startTime}
+        and start_time &lt;= #{endTime}
+    </select>
+
+    <select id="queryCloseTimeByOffset" resultType="java.lang.Integer">
+        select close_time-start_time from hub_his_incidents where
+        <if test="bizGroupIdList != null">
+            group_id in
+            <foreach item="item" collection="bizGroupIdList" index="index" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            and
+        </if>
+        close_time>0
+        and start_time &lt;= close_time
+        and start_time &gt;= #{startTime}
+        and start_time &lt;= #{endTime}
+        order by (close_time-start_time) asc
+        limit #{offset},1
+    </select>
+
+    <select id="countRecordTime" resultType="java.lang.Integer">
+        select count(1) from hub_his_incidents where
+        <if test="bizGroupIdList != null">
+            group_id in
+            <foreach item="item" collection="bizGroupIdList" index="index" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            and
+        </if>
+        start_time &gt;= #{startTime}
+        and start_time &lt;= #{endTime}
+    </select>
+
+    <select id="queryRecordTimeByOffset" resultType="java.lang.Integer">
+        select unix_timestamp(create_at)-start_time from hub_his_incidents where
+        <if test="bizGroupIdList != null">
+            group_id in
+            <foreach item="item" collection="bizGroupIdList" index="index" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            and
+        </if>
+        start_time &gt;= #{startTime}
+        and start_time &lt;= #{endTime}
+        order by (unix_timestamp(create_at)-start_time) asc
+        limit #{offset},1
+    </select>
+
+    <select id="queryAvgAndMaxAckTimeCost" resultType="io.omnitracing.alerthub.common.bo.resp.HisIncidentDataRespBO">
+        select max(ack_time-start_time) as maxVal,
+               avg(ack_time-start_time) as avgVal
+        from hub_his_incidents
+        where
+        <if test="bizGroupIdList != null">
+            group_id in
+            <foreach item="item" collection="bizGroupIdList" index="index" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            and
+        </if>
+         ack_time>0
+         and start_time &lt;= ack_time
+         and start_time &gt;= #{startTime}
+         and start_time &lt;= #{endTime}
+    </select>
+
+    <select id="queryAvgAndMaxCloseTimeCost" resultType="io.omnitracing.alerthub.common.bo.resp.HisIncidentDataRespBO">
+        select max(close_time-start_time) as maxVal,
+        avg(close_time-start_time) as avgVal
+        from hub_his_incidents
+        where
+        <if test="bizGroupIdList != null">
+            group_id in
+            <foreach item="item" collection="bizGroupIdList" index="index" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            and
+        </if>
+        close_time>0
+        and start_time &lt;= close_time
+        and start_time &gt;= #{startTime}
+        and start_time &lt;= #{endTime}
+    </select>
+
+    <select id="queryAvgAndMaxDiscoverTimeCost" resultType="io.omnitracing.alerthub.common.bo.resp.HisIncidentDataRespBO">
+        select max(unix_timestamp(create_at)-start_time) as maxVal,
+        avg(unix_timestamp(create_at)-start_time) as avgVal
+        from hub_his_incidents
+        where
+        <if test="bizGroupIdList != null">
+            group_id in
+            <foreach item="item" collection="bizGroupIdList" index="index" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            and
+        </if>
+        start_time &lt;= unix_timestamp(create_at)
+        and start_time &gt;= #{startTime}
+        and start_time &lt;= #{endTime}
+    </select>
+
+
+</mapper>

@@ -1,0 +1,323 @@
+.page {
+  padding: 4px 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.compareWrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.compareLabel {
+  color: rgba(0, 0, 0, 0.65);
+  font-size: 13px;
+}
+
+.loadingDot {
+  color: #5b8ff9;
+  font-size: 13px;
+}
+
+/* 数据总览卡片 */
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.statCard {
+  background: #fff;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  padding: 14px 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.statCardClickable {
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.statCardClickable:hover {
+  border-color: #5b8ff9;
+  box-shadow: 0 2px 8px rgba(91, 143, 249, 0.18);
+  transform: translateY(-2px);
+}
+
+.statCardClickable:focus-visible {
+  outline: 2px solid #5b8ff9;
+  outline-offset: 2px;
+}
+
+.statTitle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  row-gap: 2px;
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.statTipIcon {
+  color: rgba(0, 0, 0, 0.25);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.statClickHint {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: rgba(0, 0, 0, 0.25);
+  transition: color 0.2s;
+}
+
+.statClickHintIcon {
+  font-size: 12px;
+  transition: transform 0.2s;
+}
+
+.statCardClickable:hover .statClickHint {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.statCardClickable:hover .statClickHintIcon {
+  transform: translateX(2px);
+}
+
+.statValue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.statValueMain {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.statNum {
+  font-size: 24px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.85);
+  line-height: 1.1;
+}
+
+.statUnit {
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.statFooter {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.statTrend {
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.statTrend.up {
+  color: #f5222d;
+}
+
+.statTrend.down {
+  color: #52c41a;
+}
+
+.statTrendDesc {
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.statError {
+  color: #f5222d;
+}
+
+.statExtra {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.statTokenRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.statToken {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.85);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.statCopyIcon {
+  cursor: pointer;
+  color: rgba(0, 0, 0, 0.45);
+  flex-shrink: 0;
+}
+
+.statCopyIcon:hover {
+  color: #5b8ff9;
+}
+
+.statExtraTip {
+  font-size: 12px;
+  color: #389e0d;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 趋势图 */
+.chartGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.chartCard {
+  border-radius: 8px;
+}
+
+.block {
+  margin-bottom: 16px;
+  border-radius: 8px;
+}
+
+/* 模块入口 */
+.moduleGrid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 12px;
+}
+
+.moduleCard {
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  padding: 14px 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: #fff;
+}
+
+.moduleCard:hover {
+  border-color: #5b8ff9;
+  box-shadow: 0 2px 8px rgba(91, 143, 249, 0.18);
+  transform: translateY(-2px);
+}
+
+.moduleName {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.85);
+  margin-bottom: 4px;
+}
+
+.moduleDesc {
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+/* SDK 接入指引 */
+.sdkRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px dashed #f0f0f0;
+}
+
+.sdkLabel {
+  color: rgba(0, 0, 0, 0.65);
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.sdkValue {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  background: #fafafa;
+  border: 1px solid #f0f0f0;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.copyIcon {
+  cursor: pointer;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.copyIcon:hover {
+  color: #5b8ff9;
+}
+
+.sdkTip {
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: #f6ffed;
+  border: 1px solid #b7eb8f;
+  border-radius: 6px;
+  color: #389e0d;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 1400px) {
+  .statGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .moduleGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .statGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .chartGrid {
+    grid-template-columns: 1fr;
+  }
+  .moduleGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

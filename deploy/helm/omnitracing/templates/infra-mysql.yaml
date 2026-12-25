@@ -1,0 +1,92 @@
+{{- if .Values.infra.mysql.enabled }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: omnitracing-secrets
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+type: Opaque
+stringData:
+  mysql-root-password: {{ .Values.secrets.mysqlRootPassword | quote }}
+  mysql-user: {{ .Values.secrets.mysqlUser | quote }}
+  mysql-password: {{ .Values.secrets.mysqlPassword | quote }}
+  mysql-database: {{ .Values.secrets.mysqlDatabase | quote }}
+  jwt-signing-key: {{ .Values.secrets.jwtSigningKey | quote }}
+  nebula-user: {{ .Values.secrets.nebulaUser | quote }}
+  nebula-password: {{ .Values.secrets.nebulaPassword | quote }}
+  openai-token: {{ .Values.secrets.openaiToken | quote }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-data
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: {{ .Values.global.storageClass }}
+  resources:
+    requests:
+      storage: {{ .Values.infra.mysql.storage }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: mysql }
+  template:
+    metadata:
+      labels:
+        app: mysql
+        {{- include "omnitracing.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: mysql
+          image: {{ .Values.infra.mysql.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          args:
+            {{- range .Values.infra.mysql.extraArgs }}
+            - {{ . | quote }}
+            {{- end }}
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: mysql-root-password } }
+            - name: MYSQL_DATABASE
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: mysql-database } }
+            - name: MYSQL_USER
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: mysql-user } }
+            - name: MYSQL_PASSWORD
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: mysql-password } }
+          ports:
+            - containerPort: 3306
+              name: mysql
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$MYSQL_ROOT_PASSWORD\" --silent"]
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources: {{- toYaml .Values.infra.mysql.resources | nindent 12 }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mysql-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  selector: { app: mysql }
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306
+{{- end }}

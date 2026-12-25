@@ -1,0 +1,93 @@
+/*
+Copyright (c) 2017 Uber Technologies, Inc.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+.KeyValueTable {
+  background: #fff;
+  overflow: auto;
+}
+
+.KeyValueTable--body {
+  vertical-align: baseline;
+}
+
+.KeyValueTable--row > td {
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.KeyValueTable--row:nth-child(2n) > td {
+  background: transparent;
+}
+
+.KeyValueTable--keyColumn {
+  color: #666;
+  width: 150px !important;
+  min-width: 150px !important;
+  font-weight: 400;
+}
+
+.KeyValueTable--copyColumn {
+  position: sticky;
+  right: 0;
+  background: #fff;
+  text-align: right;
+  width: 40px;
+}
+
+.KeyValueTable--valueColumn {
+  color: #333;
+}
+
+.KeyValueTable--row:not(:hover) > .KeyValueTable--copyColumn > .KeyValueTable--copyIcon {
+  visibility: hidden;
+}
+
+.KeyValueTable--row > td {
+  padding: 0.6rem 1rem;
+  vertical-align: middle;
+  word-break: break-all;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.KeyValueTable--row:last-child > td {
+  border-bottom: none;
+}
+
+.KeyValueTable--linkIcon {
+  vertical-align: middle;
+  font-weight: bold;
+}
+
+.KeyValueTable--valueCollapsed {
+  max-height: 200px;
+  overflow: hidden;
+  position: relative;
+}
+
+.KeyValueTable--valueCollapsed::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 32px;
+  background: linear-gradient(transparent, #fff);
+  pointer-events: none;
+}
+
+.KeyValueTable--valueExpanded {
+  max-height: none;
+}

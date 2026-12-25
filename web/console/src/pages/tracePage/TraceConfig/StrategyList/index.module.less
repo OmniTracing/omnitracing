@@ -1,0 +1,132 @@
+.wrapper {
+}
+
+.draftBanner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  margin-bottom: 12px;
+  background: #fffbe6;
+  border: 1px solid #ffe58f;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #875800;
+}
+
+.draftIcon {
+  font-size: 14px;
+  color: #faad14;
+  flex-shrink: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fc-primary, #1d2129);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card {
+  background: var(--color-bg-1, #fff);
+  border: 1px solid var(--color-border-2, #e5e6eb);
+  border-radius: 8px;
+  padding: 16px 20px;
+  transition: box-shadow 0.2s;
+
+  &:hover {
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  }
+}
+
+.cardDisabled {
+  background: var(--color-fill-2, #f7f8fa);
+  border-color: var(--color-border-2, #e5e6eb);
+  opacity: 0.7;
+  pointer-events: none;
+
+  &:hover {
+    box-shadow: none;
+  }
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.cardTitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fc-primary, #1d2129);
+}
+
+.cardActions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.actionIcon {
+  font-size: 16px;
+  color: var(--fc-secondary, #86909c);
+  cursor: pointer;
+  transition: color 0.2s;
+
+  &:hover {
+    color: var(--color-primary, #165dff);
+  }
+}
+
+.deleteIcon {
+  &:hover {
+    color: #f53f3f !important;
+  }
+}
+
+.cardTags {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.cardDesc {
+  font-size: 13px;
+  color: var(--fc-secondary, #86909c);
+  margin-bottom: 10px;
+  line-height: 1.6;
+}
+
+.cardTime {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--fc-secondary, #86909c);
+}
+
+.timeIcon {
+  font-size: 13px;
+  color: var(--fc-secondary, #86909c);
+}

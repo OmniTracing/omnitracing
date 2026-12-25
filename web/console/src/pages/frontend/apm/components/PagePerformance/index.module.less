@@ -1,0 +1,143 @@
+.page {
+  padding: 4px 0;
+}
+
+.block {
+  margin-bottom: 16px;
+  border-radius: 8px;
+}
+
+.loadingWrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+}
+
+.emptyWrap {
+  padding: 40px 0;
+}
+
+/* Core Web Vitals 卡片 */
+.vitalGrid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+}
+
+.vitalCard {
+  background: #f6f8fb;
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+
+.vitalLabel {
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.vitalValue {
+  font-size: 22px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.85);
+  line-height: 1.2;
+}
+
+.tipIcon {
+  margin-left: 4px;
+  color: rgba(0, 0, 0, 0.25);
+  cursor: help;
+  font-size: 12px;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #3867d6;
+  }
+}
+
+.vitalRate {
+  margin-top: 10px;
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.65);
+}
+
+/* 加载指标卡片 */
+.loadGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.loadCard {
+  border-radius: 8px;
+  padding: 14px 16px;
+  background: #f6f8fb;
+}
+
+.loadLabel {
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.loadValueRow {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.loadValue {
+  font-size: 24px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.85);
+  line-height: 1.1;
+}
+
+.loadUnit {
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+/* 环比趋势 */
+.trendLine {
+  display: block;
+  margin-top: 10px;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.trendUp {
+  color: #f5222d;
+}
+
+.trendDown {
+  color: #52c41a;
+}
+
+.trendEmpty {
+  display: block;
+  margin-top: 10px;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 1400px) {
+  .vitalGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .loadGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .vitalGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .loadGrid {
+    grid-template-columns: 1fr;
+  }
+}

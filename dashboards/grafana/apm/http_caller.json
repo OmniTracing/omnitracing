@@ -1,0 +1,1630 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "datasource",
+          "uid": "grafana"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "target": {
+          "limit": 100,
+          "matchAny": false,
+          "tags": [],
+          "type": "dashboard"
+        },
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": 35,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto",
+              "wrapText": false
+            },
+            "filterable": true,
+            "inspect": false,
+            "minWidth": 51
+          },
+          "decimals": 1,
+          "links": [],
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "dark-red",
+                "value": 1e-16
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "sucRate"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "1": {
+                        "index": 0,
+                        "text": "100%"
+                      }
+                    },
+                    "type": "value"
+                  },
+                  {
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "index": 1,
+                        "text": "100%"
+                      }
+                    },
+                    "type": "special"
+                  },
+                  {
+                    "options": {
+                      "match": "empty",
+                      "result": {
+                        "index": 2,
+                        "text": "100%"
+                      }
+                    },
+                    "type": "special"
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "API"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 450
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "targetBlank": true,
+                    "title": "接口分析",
+                    "url": "https://cloud-grafana.example.com/grafana-8yfyyl7i/d/4XqeTQjVz/httpjie-kou-fen-xi?orgId=1&var-service=${service}&${namespace:queryparam}&${instance:queryparam}&var-url=${__data.fields.API}&from=${__from}&to=${__to}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "总请求数"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Method"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "TP99.9耗时(ms)"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "index": 0,
+                        "text": "0"
+                      }
+                    },
+                    "type": "special"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "P99耗时(ms)"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "index": 0,
+                        "text": "0"
+                      }
+                    },
+                    "type": "special"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "P95耗时(ms)"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "index": 0,
+                        "text": "0"
+                      }
+                    },
+                    "type": "special"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "P90耗时(ms)"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "index": 0,
+                        "text": "0"
+                      }
+                    },
+                    "type": "special"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "平均耗时(ms)"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "index": 0,
+                        "text": "0"
+                      }
+                    },
+                    "type": "special"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "查看Trace"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "pattern": ".*",
+                      "result": {
+                        "color": "dark-blue",
+                        "index": 0,
+                        "text": "T"
+                      }
+                    },
+                    "type": "regex"
+                  }
+                ]
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "targetBlank": true,
+                    "title": "Explore Tracing",
+                    "url": "../trace?namespace=${namespace}﻿﻿&service_name=﻿﻿${service}﻿﻿&span_name﻿﻿=${__data.fields.Method}﻿﻿ ﻿﻿${__data.fields.API}﻿﻿&range={\"start\":\"﻿﻿${__from}﻿﻿\",\"end\":\"﻿﻿${__to}﻿﻿\"}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "失败数"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "color": "text",
+                        "index": 0,
+                        "text": "0"
+                      }
+                    },
+                    "type": "special"
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "targetBlank": true,
+                    "title": "Explore Tracing",
+                    "url": "../trace?namespace=${namespace}&service_name=${service}&span_name=${__data.fields.Method} ${__data.fields.API}&tags=[{\"name\":\"error\",\"values\":[\"true\"]}]&range={\"start\":\"${__from}\",\"end\":\"${__to}\"}"
+                  }
+                ]
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "http_url_path"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 393
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 13,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 76,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "enablePagination": true,
+          "fields": "",
+          "reducer": [
+            "count"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "P99.9耗时(ms)"
+          }
+        ]
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "exemplar": true,
+          "expr": "sum(rate(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range])) by (service_name, http_url_path, http_method)\nand sum(increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!=\"true\"}[$__range])) by (service_name, http_url_path, http_method) > 0",
+          "format": "table",
+          "hide": false,
+          "instant": true,
+          "interval": "$minstep",
+          "legendFormat": "",
+          "refId": "Rate"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "exemplar": true,
+          "expr": "round((sum(sum_over_time(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\",  abnormal!~\"true\", biz_result_code=~\"0|\"}[$__range])) by (service_name, http_url_path, http_method)) * 100\n/ (sum(sum_over_time(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range])) by (service_name, http_url_path, http_method)) * 10000) / 10000\nand sum(increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range])) by (service_name, http_url_path, http_method) > 0",
+          "format": "table",
+          "hide": false,
+          "instant": true,
+          "interval": "$minstep",
+          "legendFormat": "",
+          "refId": "Error Rate"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "exemplar": true,
+          "expr": "histogram_quantile(0.900000, sum(rate(http_client_duration_bucket{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range] )) by (le, service_name, http_url_path)) \nand sum(increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range])) by (service_name, http_url_path) > 0",
+          "format": "table",
+          "hide": false,
+          "instant": true,
+          "interval": "$minstep",
+          "legendFormat": "",
+          "refId": "tp90"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "exemplar": true,
+          "expr": "histogram_quantile(0.950000,sum(rate(http_client_duration_bucket{service_name=~\"${service}\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range] )) by (le, service_name, http_url_path)) \nand sum(increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range])) by (service_name, http_url_path) > 0",
+          "format": "table",
+          "hide": false,
+          "instant": true,
+          "interval": "$minstep",
+          "legendFormat": "",
+          "refId": "tp95"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "exemplar": true,
+          "expr": "histogram_quantile(0.990000,sum(rate(http_client_duration_bucket{service_name=~\"${service}\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range] )) by (le, service_name, http_url_path)) \nand sum(increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range])) by (service_name, http_url_path) > 0",
+          "format": "table",
+          "hide": false,
+          "instant": true,
+          "interval": "$minstep",
+          "legendFormat": "",
+          "refId": "tp99"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "histogram_quantile(0.999000,sum(rate(http_client_duration_bucket{service_name=~\"${service}\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range] )) by (le, service_name, http_url_path)) \nand sum(increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range])) by (service_name, http_url_path) > 0",
+          "format": "table",
+          "hide": false,
+          "instant": true,
+          "interval": "",
+          "legendFormat": "",
+          "range": false,
+          "refId": "tp999"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "exemplar": true,
+          "expr": "sum(sum_over_time(http_client_duration_sum{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range] )) by (service_name, http_url_path, http_method) / sum(sum_over_time(http_server_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range] )) by (service_name, http_url_path, http_method)\nand sum(increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range])) by (service_name, http_url_path, http_method) > 0",
+          "format": "table",
+          "hide": false,
+          "instant": true,
+          "interval": "$minstep",
+          "legendFormat": "",
+          "refId": "avg"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "exemplar": true,
+          "expr": "max_over_time(histogram_quantile(0.999, sum(rate(http_client_duration_bucket{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range])) by (le, service_name, http_url_path)) [$__rate_interval:])",
+          "format": "table",
+          "hide": true,
+          "instant": true,
+          "interval": "$minstep",
+          "legendFormat": "",
+          "refId": "max"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "exemplar": true,
+          "expr": "sum(increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range])) by (service_name, http_url_path, http_method)\nand sum(increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range])) by (service_name, http_url_path, http_method) > 0",
+          "format": "table",
+          "hide": false,
+          "instant": true,
+          "interval": "$minstep",
+          "legendFormat": "",
+          "refId": "total"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "exemplar": true,
+          "expr": "sum(increase((http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", biz_result_code!~\"0|\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range]))) by (service_name, http_url_path, http_method)\nand sum(increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[$__range])) by (service_name, http_url_path, http_method) > 0",
+          "format": "table",
+          "hide": false,
+          "instant": true,
+          "interval": "$minstep",
+          "legendFormat": "",
+          "refId": "failure"
+        }
+      ],
+      "title": "",
+      "transformations": [
+        {
+          "id": "seriesToColumns",
+          "options": {
+            "byField": "http_url_path",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time 1": true,
+              "Time 10": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true,
+              "Time 5": true,
+              "Time 6": true,
+              "Time 7": true,
+              "Time 8": true,
+              "Time 9": true,
+              "Value #failure": false,
+              "__name__": true,
+              "biz_result_code": true,
+              "code": true,
+              "container_id 1": true,
+              "container_id 2": true,
+              "env 1": true,
+              "env 2": true,
+              "exported_instance": true,
+              "exported_instance 1": true,
+              "exported_instance 2": true,
+              "exported_job": true,
+              "exported_job 1": true,
+              "exported_job 2": true,
+              "host_arch 1": true,
+              "host_arch 2": true,
+              "host_name 1": true,
+              "host_name 2": true,
+              "http_method": false,
+              "http_method 1": false,
+              "http_method 2": true,
+              "http_method 3": true,
+              "http_method 4": true,
+              "http_method 5": true,
+              "http_method 6": true,
+              "http_method 7": true,
+              "http_scheme": true,
+              "http_scheme 1": true,
+              "http_scheme 2": true,
+              "http_status_code": true,
+              "http_status_code 1": true,
+              "http_status_code 2": true,
+              "instance": true,
+              "instance 1": true,
+              "instance 2": true,
+              "job": true,
+              "job 1": true,
+              "job 2": true,
+              "net_host_name": true,
+              "net_host_name 1": true,
+              "net_host_name 2": true,
+              "net_host_port": true,
+              "net_host_port 1": true,
+              "net_host_port 2": true,
+              "net_protocol_name": true,
+              "net_protocol_name 1": true,
+              "net_protocol_name 2": true,
+              "net_protocol_version": true,
+              "net_protocol_version 1": true,
+              "net_protocol_version 2": true,
+              "os_description 1": true,
+              "os_description 2": true,
+              "os_type 1": true,
+              "os_type 2": true,
+              "process_command_args 1": true,
+              "process_command_args 2": true,
+              "process_command_line 1": true,
+              "process_command_line 2": true,
+              "process_executable_path 1": true,
+              "process_executable_path 2": true,
+              "process_pid 1": true,
+              "process_pid 2": true,
+              "process_runtime_description 1": true,
+              "process_runtime_description 2": true,
+              "process_runtime_name 1": true,
+              "process_runtime_name 2": true,
+              "process_runtime_version 1": true,
+              "process_runtime_version 2": true,
+              "rpc_method 1": true,
+              "rpc_method 2": true,
+              "rpc_service 1": true,
+              "rpc_service 2": true,
+              "rpc_system 1": true,
+              "rpc_system 2": true,
+              "service_instance_id": true,
+              "service_instance_id 1": true,
+              "service_instance_id 2": true,
+              "service_name 1": true,
+              "service_name 10": true,
+              "service_name 2": true,
+              "service_name 3": true,
+              "service_name 4": true,
+              "service_name 5": true,
+              "service_name 6": true,
+              "service_name 7": true,
+              "service_name 8": true,
+              "service_name 9": true,
+              "service_namespace": true,
+              "service_namespace 1": true,
+              "service_namespace 2": true,
+              "span_kind 1": true,
+              "span_kind 2": true,
+              "status_code 1": true,
+              "status_code 2": true,
+              "telemetry_auto_version": true,
+              "telemetry_auto_version 1": true,
+              "telemetry_auto_version 2": true,
+              "telemetry_sdk_language": true,
+              "telemetry_sdk_language 1": true,
+              "telemetry_sdk_language 2": true,
+              "telemetry_sdk_name": true,
+              "telemetry_sdk_name 1": true,
+              "telemetry_sdk_name 2": true,
+              "telemetry_sdk_version": true,
+              "telemetry_sdk_version 1": true,
+              "telemetry_sdk_version 2": true
+            },
+            "includeByName": {},
+            "indexByName": {},
+            "renameByName": {
+              "Time 1": "",
+              "Time 2": "",
+              "Time 3": "",
+              "Time 4": "",
+              "Time 7": "",
+              "Value #Error Rate": "Error Rate",
+              "Value #Rate": "Rate",
+              "Value #avg": "Avg",
+              "Value #failure": "Failures",
+              "Value #max": "Max",
+              "Value #total": "Total Requests",
+              "Value #tp90": "TP90",
+              "Value #tp95": "TP95",
+              "Value #tp99": "TP99",
+              "Value #tp999": "TP999",
+              "host_arch 1": "",
+              "http_method": "Method",
+              "http_method 1": "Method",
+              "http_route": "API",
+              "http_url_path": "API",
+              "service_name": "Service Name",
+              "service_name 1": "Service Name",
+              "service_name 2": "Error Rate in Service",
+              "span_name": "API",
+              "uri": "API"
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "alias": "eRate",
+            "binary": {
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Failures"
+                }
+              },
+              "operator": "/",
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Total Requests"
+                }
+              }
+            },
+            "mode": "binary",
+            "reduce": {
+              "include": [],
+              "reducer": "sum"
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "alias": "sucRate",
+            "binary": {
+              "left": {
+                "fixed": "1"
+              },
+              "operator": "-",
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "eRate"
+                }
+              }
+            },
+            "mode": "binary",
+            "reduce": {
+              "include": [
+                "Rate"
+              ],
+              "reducer": "sum"
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "alias": "TraceView",
+            "binary": {
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Method"
+                }
+              },
+              "operator": "+",
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "API"
+                }
+              }
+            },
+            "mode": "binary",
+            "reduce": {
+              "reducer": "sum"
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Error Rate": true,
+              "Error Rate in Service": true,
+              "Max": true,
+              "Method": false,
+              "Rate": true,
+              "bRate": true,
+              "eRate": true
+            },
+            "includeByName": {},
+            "indexByName": {
+              "API": 1,
+              "Error Rate": 11,
+              "Failures": 5,
+              "Method": 0,
+              "Rate": 12,
+              "TP90": 7,
+              "TP95": 8,
+              "TP99": 9,
+              "TP999": 10,
+              "Total Requests": 3,
+              "TraceView": 6,
+              "eRate": 4,
+              "sucRate": 2
+            },
+            "renameByName": {
+              "Avg": "平均耗时(ms)",
+              "Failures": "失败数",
+              "Rate": "",
+              "Service Name": "",
+              "TP90": "P90耗时(ms)",
+              "TP95": "P95耗时(ms)",
+              "TP99": "P99耗时(ms)",
+              "TP999": "P99.9耗时(ms)",
+              "Total Requests": "总请求数",
+              "TraceView": "查看Trace",
+              "bRate": "Qps",
+              "eRate": "失败率",
+              "sucRate": "成功率"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "desc": true,
+                "field": "请求量"
+              }
+            ]
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "blue",
+            "mode": "fixed"
+          },
+          "custom": {
+            "axisBorderShow": true,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1.5,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "昨日"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "id": 238,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_name) (increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\",http_url_path=~\"$http_route\", abnormal!=\"true\"}[1m]))",
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "今日",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_name) (increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", http_url_path=~\"$http_route\", abnormal!=\"true\"}[1m] offset 24h))",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "昨日",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "请求量",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "blue",
+            "mode": "fixed"
+          },
+          "custom": {
+            "axisBorderShow": true,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1.5,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "昨日"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "id": 239,
+      "interval": "1m",
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_name) (increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!=\"true\"}[1m])) / 60",
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "今日",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_name) (increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\", abnormal!=\"true\"}[1m] offset 24h)) / 60",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "昨日",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "TPS",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "blue",
+            "mode": "fixed"
+          },
+          "custom": {
+            "axisBorderShow": true,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "axisSoftMax": 100,
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1.5,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "decimals": 2,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "昨日"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 21
+      },
+      "id": 240,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "round(100 -((MAX(sum(increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", biz_result_code!~\"0|\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[1m]) ) by (service_name), 0)\n+\nMAX(sum(increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", biz_result_code=~\"\", http_status_code=~\"^5\\\\d{2}$\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[1m]) ) by (service_name), 0))\n/\nMAX(sum(increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\" ,http_url_path=~\"$http_route\", abnormal!~\"true\"}[1m])) by (service_name),0.00001)) * 100, 0.01)",
+          "hide": false,
+          "instant": false,
+          "legendFormat": "今日",
+          "range": true,
+          "refId": "I"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "round(100 - (MAX(sum(increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", biz_result_code!~\"0|\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[1m]offset 1d) ) by (service_name), 0)\n+\nMAX(sum(increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", biz_result_code=~\"\", http_status_code=~\"^5\\\\d{2}$\", http_url_path=~\"$http_route\", abnormal!~\"true\"}[1m]offset 1d) ) by (service_name), 0))\n/MAX(sum(increase(http_client_duration_count{service_name=~\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\" ,http_url_path=~\"$http_route\", abnormal!~\"true\"}[1m]offset 1d)) by (service_name),0.00001) * 100, 0.01)",
+          "hide": false,
+          "instant": false,
+          "legendFormat": "昨日",
+          "range": true,
+          "refId": "J"
+        }
+      ],
+      "title": "成功率",
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "(E.*)",
+            "renamePattern": "今日"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "(H.*)",
+            "renamePattern": "昨日"
+          }
+        }
+      ],
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": true,
+            "axisCenteredZero": true,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 25,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1.5,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "decimals": 2,
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 21
+      },
+      "id": 241,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum_over_time(http_client_duration_sum{service_name=~\"${service}\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\"}[1m] )) by (service_name) / sum(sum_over_time(http_client_duration_count{service_name=~\"${service}\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\"}[1m] )) by (service_name)",
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "平均耗时(ms)",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.500000,sum(rate(http_client_duration_bucket{service_name=~\"${service}\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\"}[1m] )) by (le, service_name)) ",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "P50耗时(ms)",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.900000,sum(rate(http_client_duration_bucket{service_name=~\"${service}\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\"}[1m] )) by (le, service_name)) ",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "P90耗时(ms)",
+          "range": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.950000,sum(rate(http_client_duration_bucket{service_name=~\"${service}\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\"}[1m] )) by (le, service_name)) ",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "P95耗时(ms)",
+          "range": true,
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.990000,sum(rate(http_client_duration_bucket{service_name=~\"${service}\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\"}[1m] )) by (le, service_name)) ",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "P99耗时(ms)",
+          "range": true,
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.999000,sum(rate(http_client_duration_bucket{service_name=~\"${service}\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", http_url_path=~\"$http_route\"}[1m] )) by (le, service_name)) ",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "P99.9耗时(ms)",
+          "range": true,
+          "refId": "F"
+        }
+      ],
+      "title": "耗时分布",
+      "type": "timeseries"
+    }
+  ],
+  "preload": false,
+  "refresh": "",
+  "schemaVersion": 40,
+  "tags": [
+    "main_dashboard"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "query_result(count by (service_name)(count_over_time(process_runtime_jvm_cpu_utilization[1h])))",
+        "includeAll": false,
+        "name": "service",
+        "options": [],
+        "query": {
+          "query": "query_result(count by (service_name)(count_over_time(process_runtime_jvm_cpu_utilization[1h])))",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 1,
+        "regex": "/.*service_name=\"(.*)\".*/",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "prod",
+          "value": "prod"
+        },
+        "includeAll": false,
+        "name": "namespace",
+        "options": [
+          {
+            "selected": false,
+            "text": "uat",
+            "value": "uat"
+          },
+          {
+            "selected": false,
+            "text": "pre",
+            "value": "pre"
+          },
+          {
+            "selected": false,
+            "text": "grey",
+            "value": "grey"
+          },
+          {
+            "selected": true,
+            "text": "prod",
+            "value": "prod"
+          }
+        ],
+        "query": "uat, pre, grey, prod",
+        "type": "custom"
+      },
+      {
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "label_values(process_runtime_jvm_memory_usage{service_name=\"$service\", service_namespace=\"$namespace\"}, service_instance_id)",
+        "includeAll": true,
+        "name": "instance",
+        "options": [],
+        "query": {
+          "query": "label_values(process_runtime_jvm_memory_usage{service_name=\"$service\", service_namespace=\"$namespace\"}, service_instance_id)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 2,
+        "regex": "",
+        "type": "query"
+      },
+      {
+        "auto": true,
+        "auto_count": 300,
+        "auto_min": "10s",
+        "current": {
+          "text": "1m",
+          "value": "1m"
+        },
+        "label": "Min Step",
+        "name": "minstep",
+        "options": [
+          {
+            "selected": false,
+            "text": "10s",
+            "value": "10s"
+          },
+          {
+            "selected": false,
+            "text": "30s",
+            "value": "30s"
+          },
+          {
+            "selected": true,
+            "text": "1m",
+            "value": "1m"
+          },
+          {
+            "selected": false,
+            "text": "5m",
+            "value": "5m"
+          }
+        ],
+        "query": "10s,30s,1m,5m",
+        "refresh": 2,
+        "type": "interval"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "includeAll": false,
+        "label": "Grouping by",
+        "name": "grouping",
+        "options": [
+          {
+            "selected": true,
+            "text": "None",
+            "value": ""
+          },
+          {
+            "selected": false,
+            "text": "By instance",
+            "value": ",service_instance_id"
+          }
+        ],
+        "query": "None :  , By instance : \\,service_instance_id",
+        "type": "custom"
+      },
+      {
+        "allValue": ".*",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "label_values(http_client_duration_count{service_name=\"$service\", service_namespace=\"$namespace\", abnormal!~\"true\"},http_url_path)",
+        "includeAll": true,
+        "label": "api_path",
+        "multi": true,
+        "name": "http_route",
+        "options": [],
+        "query": {
+          "qryType": 1,
+          "query": "label_values(http_client_duration_count{service_name=\"$service\", service_namespace=\"$namespace\", abnormal!~\"true\"},http_url_path)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "regex": "",
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {
+    "nowDelay": ""
+  },
+  "timezone": "",
+  "title": "HTTP主调",
+  "uid": "8lD_bHQyz",
+  "version": 32,
+  "weekStart": ""
+}

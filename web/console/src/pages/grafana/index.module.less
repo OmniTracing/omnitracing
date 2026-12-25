@@ -1,0 +1,23 @@
+.container {
+  .wrapper {
+    padding: 10px 20px;
+    height: 100%;
+  }
+}
+.topBar {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  :global(.ant-btn) {
+    flex-shrink: 0;
+  }
+  > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+}
+.iframe {
+  width: 100%;
+  min-height: calc(100vh - 247px);
+  border: none;
+}

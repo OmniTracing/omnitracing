@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package api.coord;
+
+option go_package = "coordinator/api/coord;coord";
+option java_multiple_files = true;
+option java_package = "api.coord";
+
+import "google/protobuf/empty.proto";
+
+service TraceSampler {
+	// match sampled traceId
+	rpc FilterSampledTraceId(TraceIdFilterRequest) returns (TraceIdFilterResponse);
+	rpc ReportSampledTraceId(ReportTraceIdRequest) returns (google.protobuf.Empty);
+}
+
+message ReportTraceIdRequest{
+	repeated bytes trace_ids = 1;
+}
+
+// The request message containing the user's name.
+message TraceIdFilterRequest {
+	message BloomFilter{
+		repeated uint64 tid_bloom = 1;
+		int32 lookups = 2;
+		int64 count = 3;
+	}
+	BloomFilter bloomFilter = 1;
+}
+
+// The response message containing the greetings
+message TraceIdFilterResponse {
+	repeated bytes trace_ids = 1;
+}
+

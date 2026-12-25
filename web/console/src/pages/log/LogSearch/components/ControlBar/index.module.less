@@ -1,0 +1,44 @@
+.controlBarWrapper {
+  display: flex;
+  flex-direction: column;
+}
+
+.controlBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: #fafafa;
+  border: 1px solid #e8e8e8;
+  border-radius: 4px 4px 0 0;
+
+  &:last-child {
+    border-radius: 4px;
+  }
+
+  .left {
+    display: flex;
+    align-items: center;
+
+    .switchItem {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #595959;
+    }
+
+    .count {
+      color: #8c8c8c;
+      font-size: 13px;
+
+      strong {
+        color: #262626;
+      }
+    }
+  }
+
+  .right {
+    display: flex;
+    align-items: center;
+  }
+}

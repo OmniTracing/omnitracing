@@ -1,0 +1,22 @@
+application:
+  server:
+    env: demo
+    http:
+      addr: 0.0.0.0:8000
+      timeout: 5s
+    grpc:
+      addr: 0.0.0.0:9000
+      timeout: 5s
+    trace_id:
+      expires_time: 180s
+      num_traces: 100000
+      batch_routine_pool_size: 4
+  data:
+    redis:
+      addr: redis:6379
+      redis_type: standalone
+      read_timeout: 1s
+      write_timeout: 1s
+      zset_key_num: 10
+  log:
+    level: info

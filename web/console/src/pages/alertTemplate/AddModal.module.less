@@ -1,0 +1,32 @@
+.panel {
+  margin: 0 0 6px;
+  height: 300px;
+  .title {
+    margin-bottom: 0;
+    .left {
+      font-weight: 700;
+      &::after {
+        content: '';
+        display: inline-block;
+        width: 1px;
+        height: 12px;
+        margin: 0 8px;
+        background-color: #dce3ee;
+      }
+    }
+    .right {
+      color: rgb(123, 136, 156);
+    }
+  }
+  .content {
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #edf1f7;
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+  .container {
+    margin-top: 20px;
+  }
+}

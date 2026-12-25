@@ -1,0 +1,44 @@
+.column1 {
+  position: relative;
+  padding-left: 16px;
+  &::before {
+    content: ' ';
+    display: block;
+    width: 8px;
+    height: 100%;
+    position: absolute;
+    left: 0;
+    border-radius: 2px;
+  }
+  .time {
+    display: flex;
+    align-items: center;
+    color: #7b889c;
+    font-size: 12px;
+    .uid {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: 12px;
+      padding: 0 6px;
+      border-radius: 2px;
+      background-color: #dce3ee;
+      color: #8c8c8c;
+      font-size: 12px;
+    }
+  }
+  &.success {
+    &::before {
+      background-color: #72c140;
+    }
+  }
+  &.error {
+    &::before {
+      background-color: #ec5b56;
+    }
+  }
+  .logIcon {
+    margin-left: 10px;
+    cursor: pointer;
+  }
+}

@@ -1,0 +1,167 @@
+.dimensionSection {
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  padding: 16px 18px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.dimensionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  gap: 12px;
+}
+
+.dimensionTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+}
+
+.headerFilters {
+  display: flex;
+  gap: 12px;
+}
+
+.headerSelect {
+  width: 190px;
+}
+
+.dimensionBody {
+  display: flex;
+  gap: 20px;
+  align-items: stretch;
+}
+
+.chartPane {
+  flex: 1 1 66%;
+  min-width: 0;
+}
+
+.dimensionPie {
+  height: 320px;
+}
+
+.chartBottom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+}
+
+.topNText {
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.chartBottom :global(.ant-radio-wrapper) {
+  font-size: 12px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.dimensionTable {
+  flex: 1 1 34%;
+  min-width: 300px;
+  display: flex;
+  flex-direction: column;
+}
+
+.tableHeaderRow,
+.tableRow,
+.totalRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px 90px;
+  align-items: center;
+  gap: 12px;
+}
+
+.tableHeaderRow {
+  display: flex;
+  padding: 8px 12px 10px 12px;
+  color: rgba(0, 0, 0, 0.65);
+  font-size: 12px;
+  font-weight: 500;
+  border-bottom: 1px solid #eceff5;
+}
+
+.tableBody {
+  height: 246px;
+  overflow: auto;
+  border-bottom: 1px solid #eceff5;
+}
+
+.tableRow {
+  display: flex;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.nameCol {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  font-weight: 500;
+  flex: 2;
+}
+
+.nameText {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  display: block;
+}
+
+.legendDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+
+.valueCol {
+  flex: 1;
+  text-align: right;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.percentCol {
+  flex: 1;
+  text-align: right;
+  color: rgba(0, 0, 0, 0.45);
+  font-weight: 500;
+}
+
+.totalRow {
+  margin-top: auto;
+  padding: 10px 12px 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.emptyRow {
+  padding: 36px 12px;
+  text-align: center;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 1320px) {
+  .dimensionBody {
+    flex-direction: column;
+  }
+
+  .dimensionTable {
+    min-width: 0;
+  }
+}

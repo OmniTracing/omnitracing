@@ -1,0 +1,85 @@
+.form {
+  position: relative;
+  padding-top: 50px;
+}
+.title {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  .left {
+    font-size: 14px;
+    font-weight: bold;
+  }
+  .right {
+    .btn1 {
+      margin-right: 10px;
+    }
+  }
+}
+.tagItem {
+  :global {
+    .ant-form-item-label label {
+      width: 100%;
+    }
+  }
+}
+.tagLabel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+.spanName {
+  width: 450px !important;
+}
+
+.container {
+  height: 100%;
+  position: relative;
+  z-index: 1;
+
+  &.collapsed {
+    .animator {
+      width: 0;
+    }
+  }
+}
+
+.animator {
+  height: 100%;
+  width: 265px;
+  background: #f7f9fb;
+  transition: width 0.3s ease;
+  overflow: hidden;
+}
+
+.collapseBtn {
+  position: absolute;
+  right: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 8px;
+  height: 50px;
+  background-color: #3370ff;
+  clip-path: polygon(0 0, 100% 20%, 100% 80%, 0 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 10;
+
+  .icon {
+    font-size: 10px;
+    color: #fff;
+  }
+}
+
+.content {
+  width: 265px;
+  height: 100%;
+  padding: 16px;
+  overflow-y: auto;
+}

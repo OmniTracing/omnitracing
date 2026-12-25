@@ -1,0 +1,106 @@
+# Lean single-node profile sized for Rancher Desktop K8s (~5.8 GiB free RAM)
+global:
+  imagePullPolicy: IfNotPresent
+  storageClass: local-path
+
+infra:
+  mysql:
+    storage: 512Mi
+    extraArgs:
+      - "--innodb-buffer-pool-size=128M"
+      - "--max-connections=100"
+      - "--performance-schema=OFF"
+      - "--character-set-server=utf8mb4"
+      - "--collation-server=utf8mb4_unicode_ci"
+      - "--default-authentication-plugin=mysql_native_password"
+    resources:
+      requests: { cpu: "100m", memory: "256Mi" }
+      limits: { cpu: "500m", memory: "512Mi" }
+  redis:
+    maxmemory: "64mb"
+    resources:
+      requests: { cpu: "20m", memory: "32Mi" }
+      limits: { cpu: "200m", memory: "96Mi" }
+  victoriaMetrics:
+    storage: 512Mi
+    retentionPeriod: "1d"
+    resources:
+      requests: { cpu: "50m", memory: "64Mi" }
+      limits: { cpu: "300m", memory: "256Mi" }
+  victoriaLogs:
+    storage: 512Mi
+    retentionPeriod: "1d"
+    resources:
+      requests: { cpu: "50m", memory: "64Mi" }
+      limits: { cpu: "300m", memory: "256Mi" }
+  elasticsearch:
+    javaOpts: "-Xms384m -Xmx384m"
+    storage: 1Gi
+    resources:
+      requests: { cpu: "150m", memory: "512Mi" }
+      limits: { cpu: "1000m", memory: "896Mi" }
+  kafka:
+    heapOpts: "-Xms192m -Xmx256m"
+    resources:
+      requests: { cpu: "100m", memory: "320Mi" }
+      limits: { cpu: "800m", memory: "640Mi" }
+  jaeger:
+    resources:
+      requests: { cpu: "25m", memory: "48Mi" }
+      limits: { cpu: "300m", memory: "160Mi" }
+  nebula:
+    storage: 256Mi
+    resources:
+      requests: { cpu: "50m", memory: "128Mi" }
+      limits: { cpu: "500m", memory: "384Mi" }
+  grafana:
+    resources:
+      requests: { cpu: "50m", memory: "96Mi" }
+      limits: { cpu: "300m", memory: "256Mi" }
+
+apps:
+  coordinator:
+    resources:
+      requests: { cpu: "20m", memory: "32Mi" }
+      limits: { cpu: "200m", memory: "128Mi" }
+  otelcolGateway:
+    resources:
+      requests: { cpu: "50m", memory: "64Mi" }
+      limits: { cpu: "500m", memory: "256Mi" }
+  otelcolAgent:
+    resources:
+      requests: { cpu: "30m", memory: "48Mi" }
+      limits: { cpu: "300m", memory: "192Mi" }
+  uiConsole:
+    resources:
+      requests: { cpu: "50m", memory: "64Mi" }
+      limits: { cpu: "500m", memory: "256Mi" }
+  webConsole:
+    resources:
+      requests: { cpu: "10m", memory: "16Mi" }
+      limits: { cpu: "200m", memory: "64Mi" }
+  observeDataServer:
+    javaOpts: "-Xms64m -Xmx192m -XX:MaxMetaspaceSize=112m -XX:+UseSerialGC"
+    resources:
+      requests: { cpu: "50m", memory: "256Mi" }
+      limits: { cpu: "800m", memory: "448Mi" }
+  dataApiServer:
+    javaOpts: "-Xms64m -Xmx192m -XX:MaxMetaspaceSize=112m -XX:+UseSerialGC"
+    resources:
+      requests: { cpu: "50m", memory: "256Mi" }
+      limits: { cpu: "800m", memory: "448Mi" }
+  alerthub:
+    javaOpts: "-Xms64m -Xmx192m -XX:MaxMetaspaceSize=128m -XX:+UseSerialGC"
+    resources:
+      requests: { cpu: "50m", memory: "256Mi" }
+      limits: { cpu: "800m", memory: "480Mi" }
+  dataCollector:
+    javaOpts: "-Xms64m -Xmx192m -XX:MaxMetaspaceSize=112m -XX:+UseSerialGC"
+    resources:
+      requests: { cpu: "50m", memory: "256Mi" }
+      limits: { cpu: "800m", memory: "448Mi" }
+  observationAi:
+    javaOpts: "-Xms64m -Xmx192m -XX:MaxMetaspaceSize=112m -XX:+UseSerialGC"
+    resources:
+      requests: { cpu: "50m", memory: "256Mi" }
+      limits: { cpu: "800m", memory: "448Mi" }

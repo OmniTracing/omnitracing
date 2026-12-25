@@ -1,0 +1,26 @@
+.iframe {
+  width: 100%;
+  min-height: calc(100vh - 247px);
+  border: none;
+}
+.selectWrapper {
+  display: flex;
+  padding-bottom: 16px;
+  box-shadow: 0 2px 4px #0000000d;
+  .slectItem {
+    margin-right: 10px;
+    .label {
+      margin-right: 4px;
+    }
+  }
+}
+.select {
+  :global {
+    .ant-select-selection-overflow {
+      flex-wrap: nowrap;
+      .ant-select-selection-overflow-item {
+        max-width: 80%;
+      }
+    }
+  }
+}

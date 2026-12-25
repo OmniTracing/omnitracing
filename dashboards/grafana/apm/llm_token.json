@@ -1,0 +1,1689 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "datasource",
+          "uid": "grafana"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "target": {
+          "limit": 100,
+          "matchAny": false,
+          "tags": [],
+          "type": "dashboard"
+        },
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": 60,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 0
+      },
+      "id": 75,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "sum by (service_name) (\n  increase({__name__=~\"gen_ai_usage_(input|output)_tokens_sum\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[$__range])\n)",
+          "interval": "$minstep",
+          "legendFormat": "__auto",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Tokens 总量",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 0
+      },
+      "id": 73,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "sum by (service_name) (increase(gen_ai_usage_input_tokens_sum{service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[$__range]))",
+          "interval": "$minstep",
+          "legendFormat": "__auto",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "输入Tokens",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "dark-blue",
+            "mode": "fixed"
+          },
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-red",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 0
+      },
+      "id": 74,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "sum by (service_name) (increase(gen_ai_usage_output_tokens_sum{service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[$__range]))",
+          "interval": "$minstep",
+          "legendFormat": "__auto",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "输出Tokens",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 0
+      },
+      "id": 86,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "sum by (service_name) (increase(gen_ai_usage_input_tokens_sum{service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[$__range]))\n/ sum by (service_name) (increase(gen_ai_usage_input_tokens_count{service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[$__range]))",
+          "interval": "$minstep",
+          "legendFormat": "__auto",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "平均输入Tokens",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "dark-blue",
+            "mode": "fixed"
+          },
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-red",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 0
+      },
+      "id": 87,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "sum by (service_name) (increase(gen_ai_usage_output_tokens_sum{service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[$__range]))\n/sum by (service_name) (increase(gen_ai_usage_output_tokens_count{service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[$__range]))",
+          "interval": "$minstep",
+          "legendFormat": "__auto",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "平均输出Tokens",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 0
+      },
+      "id": 88,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "sum by (service_name) (increase(gen_ai_usage_cache_read_input_tokens_sum{service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[$__range]))\n/\nsum by (service_name) (increase(gen_ai_usage_input_tokens_sum{service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[$__range]))",
+          "interval": "$minstep",
+          "legendFormat": "__auto",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "PromptCache 缓存命中率",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "id": 85,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "sum by (service_name) (\n  increase({__name__=~\"gen_ai_usage_(input|output)_tokens_sum\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[1m])\n)",
+          "interval": "$minstep",
+          "legendFormat": "total",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_name) (increase(gen_ai_usage_input_tokens_sum{service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[1m]))",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "input",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_name) (increase(gen_ai_usage_output_tokens_sum{service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[1m]))",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "output",
+          "range": true,
+          "refId": "C"
+        }
+      ],
+      "title": "Tokens 总量",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "id": 90,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "sum by (gen_ai_agent_name) (\n  increase({__name__=~\"gen_ai_usage_(input|output)_tokens_sum\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[1m])\n)",
+          "interval": "$minstep",
+          "legendFormat": "{{gen_ai_agent_name}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Tokens 总量 (按SubAgent)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 11
+      },
+      "id": 89,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "sum by (service_name) (\n  increase({__name__=~\"gen_ai_usage_(input|output)_tokens_sum\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[1m])\n) / sum by (service_name) (\n  increase({__name__=~\"gen_ai_usage_(input|output)_tokens_count\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[1m])\n)",
+          "interval": "$minstep",
+          "legendFormat": "Avg",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.99, sum(rate({__name__=~\"gen_ai_usage_(input|output)_tokens_bucket\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[1m])) by (le, service_name))",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "P99",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.90, sum(rate({__name__=~\"gen_ai_usage_(input|output)_tokens_bucket\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[1m])) by (le, service_name))",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "P90",
+          "range": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.50, sum(rate({__name__=~\"gen_ai_usage_(input|output)_tokens_bucket\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[1m])) by (le, service_name))",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "P50",
+          "range": true,
+          "refId": "D"
+        }
+      ],
+      "title": "Tokens 总量分布",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 11
+      },
+      "id": 91,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "sum by (service_name, gen_ai_request_model) (\n  increase({__name__=~\"gen_ai_usage_(input|output)_tokens_sum\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\", gen_ai_request_model!=\"\"}[1m])\n)",
+          "interval": "$minstep",
+          "legendFormat": "{{gen_ai_request_model}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Tokens 总量 (按Model)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "dark-blue",
+            "mode": "fixed"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 18
+      },
+      "id": 12,
+      "interval": "1m",
+      "options": {
+        "legend": {
+          "calcs": [
+            "min",
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(gen_ai_server_time_to_first_token_sum{service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[1m])) by (service_name)\n/\nsum(increase(gen_ai_server_time_to_first_token_count{service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[1m])) by (service_name)",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "total - {{topic}}",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "TIFT (首 token 耗时 s)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "dark-blue",
+            "mode": "fixed"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      },
+      "id": 97,
+      "interval": "1m",
+      "options": {
+        "legend": {
+          "calcs": [
+            "min",
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_name) (rate(gen_ai_usage_cache_read_input_tokens_sum{service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[$__rate_interval]))\n/\nsum by (service_name) (rate(gen_ai_usage_input_tokens_sum{service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\"}[$__rate_interval]))",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "total - {{topic}}",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "Prompt Cache 缓存命中率",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "dark-blue",
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 25
+      },
+      "id": 93,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "sum by (gen_ai_agent_name) (\n  increase({__name__=~\"gen_ai_usage_(input|output)_tokens_sum\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\", gen_ai_request_model!=\"\"}[1m])\n) / \nsum by (gen_ai_agent_name) (\n  increase({__name__=~\"gen_ai_usage_(input|output)_tokens_count\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\", gen_ai_request_model!=\"\"}[1m])\n)",
+          "interval": "$minstep",
+          "legendFormat": "{{gen_ai_request_model}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "请求平均 Tokens (按SubAgent)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "dark-blue",
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 25
+      },
+      "id": 94,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "sum by (gen_ai_request_model) (\n  increase({__name__=~\"gen_ai_usage_(input|output)_tokens_sum\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\", gen_ai_request_model!=\"\"}[1m])\n) / \nsum by (gen_ai_request_model) (\n  increase({__name__=~\"gen_ai_usage_(input|output)_tokens_count\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\", gen_ai_request_model!=\"\"}[1m])\n)",
+          "interval": "$minstep",
+          "legendFormat": "{{gen_ai_request_model}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "请求平均 Tokens (按 Model)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "dark-blue",
+            "mode": "fixed"
+          },
+          "fieldMinMax": false,
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "id": 95,
+      "options": {
+        "displayMode": "gradient",
+        "legend": {
+          "calcs": [
+            "last"
+          ],
+          "displayMode": "list",
+          "placement": "right",
+          "showLegend": true,
+          "width": 150
+        },
+        "maxVizHeight": 300,
+        "minVizHeight": 16,
+        "minVizWidth": 8,
+        "namePlacement": "auto",
+        "orientation": "vertical",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showUnfilled": true,
+        "sizing": "auto",
+        "valueMode": "color"
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "sum by (service_name) (\n  increase({__name__=~\"gen_ai_usage_input_tokens_sum\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\", gen_ai_request_model!=\"\"}[1m])\n) / \nsum by (service_name) (\n  increase({__name__=~\"gen_ai_usage_input_tokens_count\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\", gen_ai_request_model!=\"\"}[1m])\n)",
+          "hide": false,
+          "interval": "$minstep",
+          "legendFormat": "Avg",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.50, sum(rate({__name__=~\"gen_ai_usage_input_tokens_bucket\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\", gen_ai_request_model!=\"\"}[1m])) by (le, service_name))",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "P50",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.90, sum(rate({__name__=~\"gen_ai_usage_input_tokens_bucket\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\", gen_ai_request_model!=\"\"}[1m])) by (le, service_name))",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "P90",
+          "range": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.99, sum(rate({__name__=~\"gen_ai_usage_input_tokens_bucket\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\", gen_ai_request_model!=\"\"}[1m])) by (le, service_name))",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "P99",
+          "range": true,
+          "refId": "D"
+        }
+      ],
+      "title": "输入 Tokens 分布",
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "dark-blue",
+            "mode": "fixed"
+          },
+          "fieldMinMax": false,
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "id": 96,
+      "options": {
+        "displayMode": "gradient",
+        "legend": {
+          "calcs": [
+            "last"
+          ],
+          "displayMode": "list",
+          "placement": "right",
+          "showLegend": true,
+          "width": 150
+        },
+        "maxVizHeight": 300,
+        "minVizHeight": 16,
+        "minVizWidth": 8,
+        "namePlacement": "auto",
+        "orientation": "vertical",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showUnfilled": true,
+        "sizing": "auto",
+        "valueMode": "color"
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "sum by (service_name) (\n  increase({__name__=~\"gen_ai_usage_output_tokens_sum\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\", gen_ai_request_model!=\"\"}[1m])\n) / \nsum by (service_name) (\n  increase({__name__=~\"gen_ai_usage_output_tokens_count\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\", gen_ai_request_model!=\"\"}[1m])\n)",
+          "hide": false,
+          "interval": "$minstep",
+          "legendFormat": "Avg",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.50, sum(rate({__name__=~\"gen_ai_usage_output_tokens_bucket\", service_name=\"$service\", service_instance_id=~\"$instance\", service_namespace=~\"$namespace\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\", gen_ai_request_model!=\"\"}[1m])) by (le, service_name))",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "P50",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.90, sum(rate({__name__=~\"gen_ai_usage_output_tokens_bucket\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\", gen_ai_request_model!=\"\"}[1m])) by (le, service_name))",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "P90",
+          "range": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.99, sum(rate({__name__=~\"gen_ai_usage_output_tokens_bucket\", service_name=\"$service\", service_namespace=~\"$namespace\", service_instance_id=~\"$instance\", gen_ai_agent_name=~\"$agent_name\", gen_ai_system=~\"$ai_system\", gen_ai_user_id=~\"$user_id\", gen_ai_request_model!=\"\"}[1m])) by (le, service_name))",
+          "hide": false,
+          "instant": false,
+          "interval": "$minstep",
+          "legendFormat": "P99",
+          "range": true,
+          "refId": "D"
+        }
+      ],
+      "title": "输出 Tokens 分布",
+      "type": "bargauge"
+    }
+  ],
+  "preload": false,
+  "refresh": "",
+  "schemaVersion": 40,
+  "tags": [],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": "benyue-agent",
+          "value": "benyue-agent"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "query_result(count by (service_name)(count_over_time(gen_ai_request_cnt[1h])))",
+        "includeAll": false,
+        "name": "service",
+        "options": [],
+        "query": {
+          "qryType": 3,
+          "query": "query_result(count by (service_name)(count_over_time(gen_ai_request_cnt[1h])))",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "regex": "/.*service_name=\"(.*)\".*/",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "uat",
+          "value": "uat"
+        },
+        "includeAll": false,
+        "name": "namespace",
+        "options": [
+          {
+            "selected": true,
+            "text": "uat",
+            "value": "uat"
+          },
+          {
+            "selected": false,
+            "text": "pre",
+            "value": "pre"
+          },
+          {
+            "selected": false,
+            "text": "grey",
+            "value": "grey"
+          },
+          {
+            "selected": false,
+            "text": "prod",
+            "value": "prod"
+          }
+        ],
+        "query": "uat, pre, grey, prod",
+        "type": "custom"
+      },
+      {
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "label_values(gen_ai_request_cnt{service_name=\"$service\", service_namespace=\"$namespace\"},service_instance_id)",
+        "includeAll": true,
+        "name": "instance",
+        "options": [],
+        "query": {
+          "qryType": 1,
+          "query": "label_values(gen_ai_request_cnt{service_name=\"$service\", service_namespace=\"$namespace\"},service_instance_id)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "regex": "",
+        "type": "query"
+      },
+      {
+        "auto": true,
+        "auto_count": 300,
+        "auto_min": "10s",
+        "current": {
+          "text": "5s",
+          "value": "5s"
+        },
+        "label": "Min Step",
+        "name": "minstep",
+        "options": [
+          {
+            "selected": true,
+            "text": "5s",
+            "value": "5s"
+          },
+          {
+            "selected": false,
+            "text": "10s",
+            "value": "10s"
+          },
+          {
+            "selected": false,
+            "text": "30s",
+            "value": "30s"
+          },
+          {
+            "selected": false,
+            "text": "1m",
+            "value": "1m"
+          },
+          {
+            "selected": false,
+            "text": "5m",
+            "value": "5m"
+          }
+        ],
+        "query": "5s,10s,30s,1m,5m",
+        "refresh": 2,
+        "type": "interval"
+      },
+      {
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "label_values(gen_ai_request_cnt{service_name=\"$service\", service_namespace=\"$namespace\"},gen_ai_agent_name)",
+        "includeAll": true,
+        "label": "agent_name",
+        "multi": true,
+        "name": "agent_name",
+        "options": [],
+        "query": {
+          "qryType": 1,
+          "query": "label_values(gen_ai_request_cnt{service_name=\"$service\", service_namespace=\"$namespace\"},gen_ai_agent_name)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "regex": "",
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "label_values(gen_ai_usage_input_tokens_count{service_name=\"$service\", service_namespace=\"$namespace\"},gen_ai_system)",
+        "includeAll": true,
+        "label": "ai_system",
+        "multi": true,
+        "name": "ai_system",
+        "options": [],
+        "query": {
+          "qryType": 1,
+          "query": "label_values(gen_ai_usage_input_tokens_count{service_name=\"$service\", service_namespace=\"$namespace\"},gen_ai_system)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "regex": "",
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "label_values(gen_ai_usage_input_tokens_count{service_name=\"$service\", service_namespace=\"$namespace\"},gen_ai_user_id)",
+        "includeAll": true,
+        "label": "user_id",
+        "multi": true,
+        "name": "user_id",
+        "options": [],
+        "query": {
+          "qryType": 1,
+          "query": "label_values(gen_ai_usage_input_tokens_count{service_name=\"$service\", service_namespace=\"$namespace\"},gen_ai_user_id)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "regex": "",
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "LLM Tokens",
+  "uid": "efupyi7ry5gcgd",
+  "version": 50,
+  "weekStart": ""
+}

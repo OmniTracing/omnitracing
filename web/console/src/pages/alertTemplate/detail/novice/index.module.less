@@ -1,0 +1,120 @@
+.content {
+  display: flex;
+  flex: 1;
+  padding-top: 16px;
+
+  .left {
+    flex: 1;
+    padding: 16px;
+    border-right: 1px solid #eee;
+    overflow-y: auto;
+
+    .templateName {
+      margin-bottom: 24px;
+    }
+
+    .fieldRow {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+
+      .fieldName {
+        flex: 1;
+      }
+
+      .fieldValue {
+        flex: 1;
+      }
+
+      .fieldColor {
+        width: 100px;
+      }
+
+      .dragHandle {
+        margin-top: 10px;
+        flex-shrink: 0;
+        cursor: grab;
+        color: #999;
+
+        &:active {
+          cursor: grabbing;
+        }
+      }
+
+      .deleteBtn {
+        margin-top: 10px;
+        flex-shrink: 0;
+      }
+    }
+
+    .addBtn {
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .saveBtn {
+      margin-top: 24px;
+    }
+  }
+
+  .right {
+    flex: 1;
+    padding: 16px;
+    overflow-y: auto;
+    background: #fff;
+
+    .previewCard {
+      background-color: #f0f2f5;
+      border-radius: 4px;
+      padding: 16px;
+      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+      max-width: 600px;
+      margin: 0 auto;
+
+      .cardHeader {
+        font-size: 16px;
+        font-weight: bold;
+        margin-bottom: 16px;
+        color: #333;
+      }
+
+      .cardContent {
+        border-left: 4px solid #ddd;
+        padding-left: 12px;
+        margin-bottom: 24px;
+
+        .previewItem {
+          margin-bottom: 8px;
+          font-size: 14px;
+          line-height: 1.5;
+
+          .previewLabel {
+            font-weight: bold;
+            color: #333;
+          }
+        }
+      }
+
+      .buttonGroup {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+
+        .actionBtn {
+          border: 1px solid #52c41a;
+          color: #52c41a;
+          text-align: center;
+          padding: 8px 0;
+          border-radius: 4px;
+          cursor: pointer;
+          font-size: 14px;
+          transition: all 0.3s;
+
+          &:hover {
+            background-color: #f6ffed;
+          }
+        }
+      }
+    }
+  }
+}

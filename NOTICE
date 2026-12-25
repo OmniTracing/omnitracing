@@ -1,0 +1,76 @@
+OmniTracing
+Copyright 2026 The OmniTracing Authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+===============================================================================
+NOTICE — Third-Party Components
+===============================================================================
+
+OmniTracing aggregates several independently developed open-source projects.
+Each derived module remains under its original license, and the original
+copyright notices are preserved in the corresponding subdirectory.
+
+--------------------------------------------------------------------------------
+1. Nightingale  (server/ui-console, web/console)
+--------------------------------------------------------------------------------
+Upstream : https://github.com/ccfos/nightingale
+License  : Apache License 2.0
+Modifications by OmniTracing: renamed Go module path, removed internal
+  service-discovery (Polaris/L5), Apollo configuration client, CMDB enrichment,
+  and the legacy /governance/api frontend module. Configured via plain TOML /
+  environment variables and Kubernetes ConfigMap/Secret.
+
+--------------------------------------------------------------------------------
+2. go-kratos  (server/coordinator scaffolding)
+--------------------------------------------------------------------------------
+Upstream : https://github.com/go-kratos/kratos
+License  : MIT (see server/coordinator/LICENSE)
+Modifications by OmniTracing: removed Apollo configuration source, replaced
+  Pulsar cross-replica trace ID sync with Redis Pub/Sub, and re-targeted
+  configuration to plain YAML mounted from Kubernetes.
+
+--------------------------------------------------------------------------------
+3. OpenTelemetry Collector & Collector Contrib
+   (collector/, collector/processor/*, collector/confmap/provider/*)
+--------------------------------------------------------------------------------
+Upstream : https://github.com/open-telemetry/opentelemetry-collector
+           https://github.com/open-telemetry/opentelemetry-collector-contrib
+License  : Apache License 2.0
+Modifications by OmniTracing: OmniTracing does not redistribute a fork of the
+  full upstream repositories. Only the components listed in
+  collector/distributions/*/manifest.yaml are built into the OmniTracing
+  distributions, plus the OmniTracing-authored components
+  (spancountprocessor, retroactivesamplingprocessor, coordinatorprovider,
+  coordinatorclient). Built using unmodified OpenTelemetry Collector Builder v0.135.0.
+
+--------------------------------------------------------------------------------
+4. OpenTelemetry Java Instrumentation
+   (referenced by docs/client-access/, not vendored as a fork)
+--------------------------------------------------------------------------------
+Upstream : https://github.com/open-telemetry/opentelemetry-java-instrumentation
+License  : Apache License 2.0
+Note     : Clients are expected to use upstream, unmodified OpenTelemetry agents.
+
+--------------------------------------------------------------------------------
+5. Apache Flink
+   (pipeline/flink-jobs)
+--------------------------------------------------------------------------------
+Upstream : https://flink.apache.org
+License  : Apache License 2.0
+Note     : Upgraded to Apache Flink 1.20.1 / Java 17; Flink runtime is not
+  redistributed in this repository.
+
+--------------------------------------------------------------------------------
+6. VictoriaMetrics, VictoriaLogs, Elasticsearch, Kafka, Jaeger, NebulaGraph,
+   MySQL, Redis, Grafana  (referenced by deploy/helm/omnitracing/)
+--------------------------------------------------------------------------------
+License  : see each project's own license
+Note     : Deployed as separate container images via Helm. Not redistributed
+  in this repository.
+
+===============================================================================
+Reporting
+===============================================================================
+If you believe a third-party notice is missing or a license obligation is not
+met, please open an issue in this repository before filing elsewhere.

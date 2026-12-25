@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.omnitracing.alerthub.repository.mapper.HisAlertMapper">
+
+    <resultMap id="BaseResultMap" type="io.omnitracing.alerthub.repository.domain.HisAlertPO">
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="incident_id" jdbcType="VARCHAR" property="incidentId"/>
+        <result column="group_id" jdbcType="BIGINT" property="groupId"/>
+        <result column="group_name" jdbcType="VARCHAR" property="groupName"/>
+        <result column="datasource_id" jdbcType="BIGINT" property="datasourceId"/>
+        <result column="title" jdbcType="VARCHAR" property="title"/>
+        <result column="description" jdbcType="VARCHAR" property="description"/>
+        <result column="hash" jdbcType="VARCHAR" property="hash"/>
+        <result column="severity" jdbcType="INTEGER" property="severity"/>
+        <result column="status" jdbcType="INTEGER" property="status"/>
+<!--        <result column="root_cause" jdbcType="VARCHAR" property="rootCause"/>-->
+<!--        <result column="impact" jdbcType="VARCHAR" property="impact"/>-->
+<!--        <result column="resolution" jdbcType="VARCHAR" property="resolution"/>-->
+        <result column="progress" jdbcType="VARCHAR" property="progress"/>
+        <result column="start_time" jdbcType="BIGINT" property="startTime"/>
+        <result column="last_time" jdbcType="BIGINT" property="lastTime"/>
+        <result column="recover_time" jdbcType="BIGINT" property="recoverTime"/>
+<!--        <result column="ack_time" jdbcType="BIGINT" property="ackTime"/>-->
+        <result column="close_time" jdbcType="BIGINT" property="closeTime"/>
+<!--        <result column="alert_cnt" jdbcType="BIGINT" property="alertCnt"/>-->
+<!--        <result column="aggr_mode" jdbcType="VARCHAR" property="aggrMode"/>-->
+<!--        <result column="snoozed_before" jdbcType="BIGINT" property="snoozedBefore"/>-->
+        <result column="labels" jdbcType="VARCHAR" property="labels"/>
+<!--        <result column="creator_id" jdbcType="VARCHAR" property="creatorId"/>-->
+<!--        <result column="closer_id" jdbcType="VARCHAR" property="closerId"/>-->
+<!--        <result column="detail_url" jdbcType="VARCHAR" property="detailUrl"/>-->
+
+        <result column="create_by" jdbcType="VARCHAR" property="createBy"/>
+        <result column="create_at" jdbcType="TIMESTAMP" property="createAt"/>
+        <result column="update_by" jdbcType="VARCHAR" property="updateBy"/>
+        <result column="update_at" jdbcType="TIMESTAMP" property="updateAt"/>
+    </resultMap>
+
+    <update id="updateRefIncidentId" >
+        update hub_his_alerts set incident_id = #{iid,jdbcType=VARCHAR}
+            where group_id = #{gid,jdbcType=BIGINT} and alert_id = #{aid,jdbcType=VARCHAR}
+    </update>
+
+    <select id="queryAvgAndMaxDiscoverTimeCost" resultType="io.omnitracing.alerthub.common.bo.resp.HisIncidentDataRespBO">
+        select max(unix_timestamp(create_at)-start_time) as maxVal,
+        avg(unix_timestamp(create_at)-start_time) as avgVal
+        -- 由于表存在其它索引会影响查询策略的生成，当groupId只有一个的时候会误导走另一个慢索引，所以需要强制执行该索引
+        from hub_his_alerts FORCE INDEX (index_start_time_group_id_create_at)
+        where
+        <if test="bizGroupIdList != null">
+            group_id in
+            <foreach item="item" collection="bizGroupIdList" index="index" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            and
+        </if>
+        start_time &lt;= unix_timestamp(create_at)
+        and start_time &gt;= #{startTime}
+        and start_time &lt;= #{endTime}
+    </select>
+
+
+</mapper>

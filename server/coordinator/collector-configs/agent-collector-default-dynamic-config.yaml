@@ -1,0 +1,21 @@
+policies:
+  [
+        {
+          name: probabilistic-policy-default,
+          type: probabilistic,
+          probabilistic: { sampling_percentage: 51 },
+        },
+        {
+          name: rate-guarantee-route,
+          type: rate_guarantee,
+          rate_guarantee: {
+            interval: 600,
+          }
+        },
+        {
+          name: trace-error-status-policy,
+          type: status_code,
+          status_code: { status_codes: [ ERROR ] },
+        },
+    
+  ]

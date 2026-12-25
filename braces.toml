@@ -1,0 +1,54 @@
+schema_version = "2.0"
+
+[project]
+name = "omnitracing"
+profiles = ["starter"]
+agents = ["antigravity", "claude-code", "cursor"]
+ignores = [
+  # 12 个迁移期旧源仓（仅排除源仓，保留 server/ ai/ web/ collector/ pipeline/ 目标树）
+  "alerthub/**",
+  "coordinator/**",
+  "data-api-server/**",
+  "data_collector/**",
+  "flink-cdc/**",
+  "n9eFe/**",
+  "nightingale/**",
+  "observation-ai/**",
+  "observe-data-server/**",
+  "opentelemetry-agent-collector/**",
+  "opentelemetry-collector-contrib/**",
+  "opentelemetry-java-instrumentation/**",
+
+  # 非源码 / 敏感快照 / 原始导出 / 生成物 / 第三方压缩库
+  "apollo_configs/**",
+  "k8s/**",
+  "dashboards/**",
+  "docs/opensource-audit/**",
+  "collector/distributions/**",
+  "web/console/public/js/**",
+
+  # 本地工具、Agent 配置与构建产物
+  ".scratch/**",
+  ".idea/**",
+  ".agents/**",
+  ".claude/**",
+  ".cursor/**",
+  ".codex/**",
+  ".githooks/**",
+  ".braces/**",
+  ".github/modernize/**",
+  "**/node_modules/**",
+  "**/target/**",
+  "**/dist/**",
+  "**/build/**",
+  "**/.git/**",
+  "**/.gradle/**",
+  "**/.mvn/**",
+  "**/vendor/**",
+]
+
+[rules]
+use_builtin_packs = true
+
+[ratchet]
+baseline_file = "config/braces_fingerprints.json"

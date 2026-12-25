@@ -1,0 +1,61 @@
+syntax = "proto3";
+package kratos.api;
+
+option go_package = "coordinator/internal/conf;conf";
+
+import "google/protobuf/duration.proto";
+
+message CoordConfig {
+  Application application = 1;
+}
+
+message Application {
+  Server server = 1;
+  Data data = 2;
+  Log log = 3;
+}
+
+message Server {
+  message HTTP {
+    string network = 1;
+    string addr = 2;
+    google.protobuf.Duration timeout = 3;
+  }
+  message GRPC {
+    string network = 1;
+    string addr = 2;
+    google.protobuf.Duration timeout = 3;
+  }
+  message TraceId {
+    google.protobuf.Duration expires_time = 1;
+    int64 num_traces = 2;
+    int64 batch_routine_pool_size = 3;
+  }
+  HTTP http = 1;
+  GRPC grpc = 2;
+  TraceId trace_id = 3;
+  string env = 4;
+}
+
+message Log {
+  string file_name = 1;
+  string level = 2;
+}
+
+message Data {
+  message Database {
+    string driver = 1;
+    string source = 2;
+  }
+  message Redis {
+    string network = 1;
+    string addr = 2;
+    google.protobuf.Duration read_timeout = 3;
+    google.protobuf.Duration write_timeout = 4;
+    string password = 5;
+    string redis_type = 6;
+    int64 zset_key_num = 7;
+  }
+  Database database = 1;
+  Redis redis = 2;
+}

@@ -1,0 +1,117 @@
+[Global]
+RunMode = "release"
+
+[Log]
+Dir = "logs"
+Level = "INFO"
+Output = "stdout"
+
+[HTTP]
+Host = "0.0.0.0"
+Port = 17000
+PrintAccessLog = false
+PProf = false
+ExposeMetrics = true
+ShutdownTimeout = 30
+MaxContentLength = 67108864
+ReadTimeout = 20
+WriteTimeout = 40
+IdleTimeout = 120
+
+[HTTP.ShowCaptcha]
+Enable = false
+
+[HTTP.APIForAgent]
+Enable = true
+
+[HTTP.APIForService]
+Enable = true
+
+[HTTP.JWTAuth]
+# Override via environment or Secret in production deployments
+SigningKey = "omnitracing-dev-change-me"
+AccessExpired = 1500
+RefreshExpired = 10080
+RedisKeyPrefix = "/jwt/"
+
+[HTTP.ProxyAuth]
+Enable = false
+HeaderUserNameKey = "X-User-Name"
+DefaultRoles = ["Standard"]
+
+[HTTP.RSA]
+OpenRSA = false
+
+[DB]
+# Override via N9E_DB_DSN env var in Kubernetes deployments
+DSN = "omnitracing:@tcp(mysql:3306)/omnitracing?charset=utf8mb4&parseTime=True&loc=Local&allowNativePasswords=true"
+Debug = false
+DBType = "mysql"
+MaxLifetime = 7200
+MaxOpenConns = 50
+MaxIdleConns = 10
+TablePrefix = ""
+
+[Redis]
+Address = "redis:6379"
+RedisType = "standalone"
+
+[CoordRedis]
+Address = "redis:6379"
+RedisType = "standalone"
+
+[Alert]
+[Alert.Heartbeat]
+IP = ""
+Interval = 1000
+EngineName = "default"
+
+[Center]
+MetricsYamlFile = "./etc/metrics.yaml"
+I18NHeaderKey = "X-Language"
+
+[Center.AnonymousAccess]
+PromQuerier = true
+AlertDetail = true
+
+[Pushgw]
+LabelRewrite = true
+
+[[Pushgw.Writers]]
+Url = "http://victoria-metrics:8428/api/v1/write"
+Headers = ["X-From", "omnitracing"]
+Timeout = 10000
+DialTimeout = 3000
+TLSHandshakeTimeout = 30000
+ExpectContinueTimeout = 1000
+IdleConnTimeout = 90000
+KeepAlive = 30000
+MaxConnsPerHost = 0
+MaxIdleConns = 100
+MaxIdleConnsPerHost = 100
+
+[ApolloProperties]
+Env = "demo"
+AlertHubUrl = "http://alerthub:8080"
+DataCollectorUrl = "http://data-collector:8080"
+PrometheusQueryApi = "http://victoria-metrics:8428/api/v1/query"
+PrometheusRangeQueryApi = "http://victoria-metrics:8428/api/v1/query_range"
+AlertRuleEsIndex = "n9e-alert-rule"
+SlowSqlTimeCostThreshold = 50
+FrontendTraceSessionIdLimit = 200
+PaasQueryOptionConfig = '{"defaultSortOption":"qps_desc","defaultNumOption":"top10","sortOptions":[{"id":"qps_desc","name":"按 QPS 降序","sortBy":"QPS","sortType":"desc"},{"id":"err_desc","name":"按错误率降序","sortBy":"错误率","sortType":"desc"}],"numOptions":[{"id":"top10","name":"Top 10","num":10},{"id":"top20","name":"Top 20","num":20}],"displayOption":[{"title":"服务节点指标","remark":"选择调用图节点上展示的指标及聚合方式","options":[{"name":"QPS","label":"QPS","defaultFunc":"avg","funcList":[{"desc":"平均值","func":"avg"},{"desc":"最大值","func":"max"}]},{"name":"CPU使用率","label":"CPU使用率","defaultFunc":"max","funcList":[{"desc":"最大值","func":"max"},{"desc":"平均值","func":"avg"}]},{"name":"内存使用率","label":"内存使用率","defaultFunc":"max","funcList":[{"desc":"最大值","func":"max"},{"desc":"平均值","func":"avg"}]}]}]}'
+
+[ApolloProperties.ObserveDataServer]
+Host = "http://observe-data-server:8080"
+Namespace = "default"
+
+[ApolloProperties.EsConfig]
+Host = "http://elasticsearch:9200"
+BulkFlushInterval = 100
+
+[ApolloProperties.Nebula]
+Address = "nebula-graphd"
+Port = 9669
+User = "root"
+Password = ""
+Space = "common"

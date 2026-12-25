@@ -1,0 +1,167 @@
+{{- if .Values.apps.coordinator.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: coordinator
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.apps.coordinator.replicas }}
+  selector: { matchLabels: { app: coordinator } }
+  template:
+    metadata:
+      labels:
+        app: coordinator
+        {{- include "omnitracing.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: coordinator
+          image: {{ .Values.apps.coordinator.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - containerPort: 8000
+              name: http
+            - containerPort: 9000
+              name: grpc
+          volumeMounts:
+            - name: config
+              mountPath: /app/config/config.yaml
+              subPath: config.yaml
+          readinessProbe:
+            tcpSocket: { port: 8000 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources: {{- toYaml .Values.apps.coordinator.resources | nindent 12 }}
+      volumes:
+        - name: config
+          configMap: { name: coordinator-config }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: coordinator
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  selector: { app: coordinator }
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+    - name: grpc
+      port: 9000
+      targetPort: 9000
+{{- end }}
+---
+{{- if .Values.apps.otelcolGateway.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otelcol-omni-gateway
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.apps.otelcolGateway.replicas }}
+  selector: { matchLabels: { app: otelcol-omni-gateway } }
+  template:
+    metadata:
+      labels:
+        app: otelcol-omni-gateway
+        {{- include "omnitracing.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: otelcol-omni-gateway
+          image: {{ .Values.apps.otelcolGateway.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - containerPort: 4317
+              name: otlp-grpc
+            - containerPort: 4318
+              name: otlp-http
+            - containerPort: 8888
+              name: metrics
+            - containerPort: 13133
+              name: health
+          volumeMounts:
+            - name: config
+              mountPath: /etc/otelcol/config.yaml
+              subPath: config.yaml
+          readinessProbe:
+            httpGet: { path: /, port: 13133 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources: {{- toYaml .Values.apps.otelcolGateway.resources | nindent 12 }}
+      volumes:
+        - name: config
+          configMap: { name: otelcol-gateway-config }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: otelcol-omni-gateway
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  selector: { app: otelcol-omni-gateway }
+  ports:
+    - name: otlp-grpc
+      port: 4317
+      targetPort: 4317
+    - name: otlp-http
+      port: 4318
+      targetPort: 4318
+    - name: metrics
+      port: 8888
+      targetPort: 8888
+{{- end }}
+---
+{{- if .Values.apps.otelcolAgent.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otelcol-omni-agent
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.apps.otelcolAgent.replicas }}
+  selector: { matchLabels: { app: otelcol-omni-agent } }
+  template:
+    metadata:
+      labels:
+        app: otelcol-omni-agent
+        {{- include "omnitracing.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: otelcol-omni-agent
+          image: {{ .Values.apps.otelcolAgent.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - containerPort: 4317
+              name: otlp-grpc
+            - containerPort: 4318
+              name: otlp-http
+            - containerPort: 13133
+              name: health
+          volumeMounts:
+            - name: config
+              mountPath: /etc/otelcol/config.yaml
+              subPath: config.yaml
+          readinessProbe:
+            httpGet: { path: /, port: 13133 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources: {{- toYaml .Values.apps.otelcolAgent.resources | nindent 12 }}
+      volumes:
+        - name: config
+          configMap: { name: otelcol-agent-config }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: otelcol-omni-agent
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  selector: { app: otelcol-omni-agent }
+  ports:
+    - name: otlp-grpc
+      port: 4317
+      targetPort: 4317
+    - name: otlp-http
+      port: 4318
+      targetPort: 4318
+{{- end }}

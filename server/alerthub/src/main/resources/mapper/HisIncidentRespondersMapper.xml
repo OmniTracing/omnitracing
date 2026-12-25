@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.omnitracing.alerthub.repository.mapper.HisIncidentRespondersMapper">
+
+    <resultMap id="BaseResultMap" type="io.omnitracing.alerthub.common.bo.resp.HisIncidentRespondersCountRespBO">
+        <result column="count" jdbcType="VARCHAR" property="count"/>
+        <result column="username" jdbcType="VARCHAR" property="username"/>
+    </resultMap>
+
+    <select id="countUserIncident" resultMap="BaseResultMap" >
+        select count(1) as count,responder_id as username from hub_his_incident_responders where
+        <if test="responderList != null">
+            responder_id in
+            <foreach item="item" collection="responderList" index="index" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            and
+        </if>
+        deleted='n'
+        and assigned_at &gt;= #{startTime} and assigned_at &lt;= #{endTime}
+        group by responder_id
+    </select>
+
+    <select id="countUserNotAckIncident" resultMap="BaseResultMap" >
+        select count(1) as count,responder_id as username from hub_his_incident_responders where
+        <if test="responderList != null">
+            responder_id in
+            <foreach item="item" collection="responderList" index="index" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            and
+        </if>
+        deleted='n'
+        and ack_at=0 and close_at=0
+        and assigned_at &gt;= #{startTime} and assigned_at &lt;= #{endTime}
+        group by responder_id
+    </select>
+
+    <select id="countResponderAck" resultMap="BaseResultMap">
+        select count(1) as count,responder_id as username from hub_his_incident_responders where
+        <if test="responderList != null">
+            responder_id in
+            <foreach item="item" collection="responderList" index="index" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            and
+        </if>
+        ack_at > 0
+        and ack_at > assigned_at
+        and deleted='n'
+        and assigned_at &gt;= #{startTime} and assigned_at &lt;= #{endTime}
+        group by responder_id
+    </select>
+
+    <select id="countResponderClose" resultMap="BaseResultMap">
+        select count(1) as count,responder_id as username from hub_his_incident_responders where
+        <if test="responderList != null">
+            responder_id in
+            <foreach item="item" collection="responderList" index="index" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            and
+        </if>
+        close_at > 0
+        and close_at > assigned_at
+        and deleted='n'
+        and assigned_at &gt;= #{startTime} and assigned_at &lt;= #{endTime}
+        group by responder_id
+    </select>
+
+    <select id="countMaxAndAvgAckTimeCost" resultType="io.omnitracing.alerthub.common.bo.resp.HisIncidentRespondersDataRespBO">
+        select
+        avg(ack_at-assigned_at) as avgVal,
+        max(ack_at-assigned_at) as maxVal,
+        responder_id as username
+        from hub_his_incident_responders
+        where
+        <if test="responderList != null">
+            responder_id in
+            <foreach item="item" collection="responderList" index="index" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            and
+        </if>
+        ack_at > 0
+        and ack_at > assigned_at
+        and ack_at-assigned_at &lt;= 86400
+        and deleted='n'
+        and assigned_at &gt;= #{startTime} and assigned_at &lt;= #{endTime}
+        group by (responder_id);
+    </select>
+
+    <select id="queryAckTimeByOffset" resultType="java.lang.Integer">
+        select ack_at-assigned_at from hub_his_incident_responders
+        where responder_id=#{responderId}
+        and ack_at > 0
+        and ack_at > assigned_at
+        and deleted='n'
+        and assigned_at &gt;= #{startTime} and assigned_at &lt;= #{endTime}
+        order by ack_at-assigned_at desc limit #{offset},1;
+    </select>
+
+    <select id="countMaxAndAvgCloseTimeCost" resultType="io.omnitracing.alerthub.common.bo.resp.HisIncidentRespondersDataRespBO">
+        select
+            avg(close_at-assigned_at) as avgVal,
+            max(close_at-assigned_at) as maxVal,
+            responder_id as username
+        from hub_his_incident_responders
+        where
+        <if test="responderList != null">
+            responder_id in
+            <foreach item="item" collection="responderList" index="index" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            and
+        </if>
+        close_at > 0
+        and close_at > assigned_at
+        and close_at-assigned_at &lt;= 86400
+        and deleted='n'
+        and assigned_at &gt;= #{startTime} and assigned_at &lt;= #{endTime}
+        group by (responder_id);
+    </select>
+
+    <select id="queryCloseTimeByOffset" resultType="java.lang.Integer">
+        select close_at-assigned_at from hub_his_incident_responders
+        where responder_id=#{responderId}
+        and close_at > 0
+        and close_at > assigned_at
+        and deleted='n'
+        and assigned_at &gt;= #{startTime} and assigned_at &lt;= #{endTime}
+        order by close_at-assigned_at desc limit #{offset},1;
+    </select>
+
+</mapper>

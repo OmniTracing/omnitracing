@@ -1,0 +1,64 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+        cors:
+          allowed_origins:
+            - http://frontend-proxy:8080
+processors:
+  batch:
+  batch/trace:
+    send_batch_size: 300
+    send_batch_max_size: 500
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 85
+    spike_limit_percentage: 25
+  retroactive_sampling:
+    decision_wait: 30s
+    num_traces: 10000
+    coord_reporter_batch_size: 512
+    coord_reporter_batch_interval: 1s
+    coord_addr: coordinator:50051
+    record_sampled_policy: true
+    bloom_false_positives: 6000
+    decision_cache:
+      sampled_cache_size: 100_000
+exporters:
+  debug:
+    verbosity: detailed
+  otlp: # ctol 后端地址
+    endpoint: otelcol-omni-gateway:4317
+    tls:
+      insecure: true
+#extensions:
+#  health_check:
+#  health_check/1:
+#    endpoint: localhost:13133
+#    path: /health/status
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter,filter,retroactive_sampling,batch/trace]
+      exporters: [otlp, debug]
+    metrics:
+      receivers: [ otlp ]
+      processors: [ batch ]
+      exporters: [ otlp ]
+  telemetry:
+    logs:
+      level: info
+    resource:
+      service.namespace: local
+    metrics:
+      readers:
+        - periodic:
+            exporter:
+              otlp:
+                protocol: http/protobuf
+                endpoint: http://otelcol-omni-gateway:4318
+#  extensions: [health_check]

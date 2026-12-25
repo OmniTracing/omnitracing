@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.omnitracing.alerthub.repository.mapper.GroupRuleMapper">
+
+    <resultMap id="BaseResultMap" type="io.omnitracing.alerthub.repository.domain.GroupRulePO">
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="group_id" jdbcType="BIGINT" property="groupId"/>
+        <result column="mode" jdbcType="VARCHAR" property="mode"/>
+        <result column="equals" jdbcType="VARCHAR" property="equals"/>
+        <result column="time_window" jdbcType="INTEGER" property="timeWindow"/>
+        <result column="storm_threshold" jdbcType="INTEGER" property="stormThreshold"/>
+        <result column="create_by" jdbcType="VARCHAR" property="createBy"/>
+        <result column="create_at" jdbcType="TIMESTAMP" property="createAt"/>
+        <result column="update_by" jdbcType="VARCHAR" property="updateBy"/>
+        <result column="update_at" jdbcType="TIMESTAMP" property="updateAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, group_id, mode, equals, time_window, storm_threshold, create_at, update_at
+    </sql>
+
+    <select id="findGroupRule" resultMap="BaseResultMap">
+        select id,
+               group_id,
+               mode,
+               equals,
+               time_window,
+               storm_threshold
+        from hub_alert_group_rule
+        where group_id = #{groupId,jdbcType=BIGINT} and deleted = 'n'
+    </select>
+
+    <insert id="saveGroup" parameterType="io.omnitracing.alerthub.repository.domain.GroupRulePO"
+            keyProperty="id" useGeneratedKeys="true" >
+        insert into hub_alert_group_rule (group_id, mode, equals, time_window, storm_threshold)
+        values (#{groupId,jdbcType=VARCHAR},
+                #{mode,jdbcType=VARCHAR},
+                #{equals,jdbcType=VARCHAR},
+                #{timeWindow,jdbcType=INTEGER},
+                #{stormThreshold,jdbcType=INTEGER})
+    </insert>
+
+</mapper>

@@ -1,0 +1,128 @@
+.logTab,
+.detailTab {
+  :global {
+    .ant-tabs-content {
+      height: 100%;
+    }
+  }
+}
+
+.resizeHandle {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: all 0.3s;
+
+  &:hover,
+  &.active {
+    background-color: rgba(0, 0, 0, 0.05);
+  }
+}
+
+.resizeHandleHorizontal {
+  width: 100%;
+  height: 10px !important;
+  cursor: row-resize;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 100;
+
+  &::after {
+    content: '';
+    width: 30px;
+    height: 4px;
+    border-top: 1px solid #bfbfbf;
+    border-bottom: 1px solid #bfbfbf;
+  }
+}
+
+.resizeHandleVertical {
+  height: 100%;
+  width: 10px !important;
+  cursor: col-resize;
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 100;
+
+  &::after {
+    content: '';
+    height: 30px;
+    width: 4px;
+    border-left: 1px solid #bfbfbf;
+    border-right: 1px solid #bfbfbf;
+  }
+}
+
+.search {
+  :global {
+    .ant-input-affix-wrapper {
+      border-radius: 4px;
+    }
+  }
+}
+
+.filter {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px 16px 0;
+  border-bottom: 1px solid #e8e8e8;
+}
+
+.filterControls {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 24px;
+  min-width: 0;
+}
+
+.filterItem {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  min-height: 32px;
+  white-space: nowrap;
+}
+
+.filterLabel {
+  flex: 0 0 auto;
+  margin-right: 5px;
+  line-height: 22px;
+}
+
+.spanTypeFilter {
+  flex: 1 1 420px;
+  min-width: 280px;
+  align-items: center;
+
+  :global {
+    .ant-checkbox-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+    }
+
+    .ant-checkbox-group-item {
+      margin-right: 0;
+      white-space: nowrap;
+    }
+  }
+}
+
+.filterWithDetail {
+  .spanTypeFilter {
+    flex-basis: 100%;
+    order: 2;
+  }
+}
+
+.logToggle {
+  flex: 0 0 auto;
+  margin-top: 4px;
+}

@@ -1,0 +1,66 @@
+.drawer {
+  :global .ant-drawer-body {
+    padding: 0 16px !important;
+  }
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+
+  .title {
+    font-weight: 500;
+    font-size: 16px;
+  }
+
+  .time {
+    color: #666;
+    font-size: 13px;
+  }
+}
+
+.logContainer {
+  flex: 1;
+  background-color: #fff;
+}
+
+.logRow {
+  &.highlight {
+    background-color: #fffbe6; // 高亮当前日志
+    border: 1px solid #ffe58f;
+  }
+}
+
+.loading {
+  text-align: center;
+  padding: 10px;
+  color: #999;
+  font-size: 12px;
+}
+
+.divider {
+  text-align: center;
+  padding: 10px;
+  color: #ccc;
+  font-size: 12px;
+  position: relative;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 40%;
+    height: 1px;
+    background-color: #eee;
+  }
+
+  &::before {
+    left: 0;
+  }
+
+  &::after {
+    right: 0;
+  }
+}
