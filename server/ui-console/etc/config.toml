@@ -115,3 +115,10 @@ Port = 9669
 User = "root"
 Password = ""
 Space = "common"
+
+[ApolloProperties.MetricRegistryConfig]
+MetricUnit = '[{"name":"数量","code":"count_cat","units":[{"name":"无","code":"count"},{"name":"次/秒","code":"qps"},{"name":"个","code":"short"},{"name":"次","code":"times"},{"name":"条/秒","code":"records_per_sec"}]},{"name":"百分比","code":"percent_cat","units":[{"name":"百分比(0-100)","code":"percent"},{"name":"比例(0-1)","code":"percentunit"}]},{"name":"时间","code":"time_cat","units":[{"name":"毫秒(ms)","code":"ms"},{"name":"秒(s)","code":"s"},{"name":"微秒(us)","code":"us"},{"name":"纳秒(ns)","code":"ns"}]},{"name":"数据大小","code":"data_cat","units":[{"name":"字节(B)","code":"bytes"},{"name":"KB","code":"KB"},{"name":"MB","code":"MB"},{"name":"GB","code":"GB"},{"name":"B/s","code":"Bps"}]}]'
+SystemDefaultLabels = '[{"labelKey":"service_name","labelAlias":"服务名","source":"SYSTEM"},{"labelKey":"service_namespace","labelAlias":"环境","source":"SYSTEM"},{"labelKey":"service_instance_id","labelAlias":"实例","source":"SYSTEM"}]'
+MetricGroupCategory = '[{"code":"APM","name":"应用性能监控"},{"code":"HOST","name":"机器监控"},{"code":"PASS","name":"PAAS监控"},{"code":"FRONT","name":"前端监控"}]'
+ConditionMetricGroupCategory = '[{"code":"CUSTOM","name":"自定义指标组"},{"code":"APM","name":"应用性能监控"},{"code":"HOST","name":"机器监控"},{"code":"PASS","name":"PAAS监控"},{"code":"FRONT","name":"前端监控"}]'
+MetricMaskOffLabels = "__name__,job,instance,le,otel_scope_name,otel_scope_version"

@@ -13,6 +13,10 @@ type BaseResponse struct {
 	Success bool            `json:"success"`
 }
 
+func (r BaseResponse) isOK() bool {
+	return r.Success || r.Code == "0"
+}
+
 type QueryMetricDataResp struct {
 	MetricGroupId int64               `json:"metric_group_id"`
 	MetricId      int64               `json:"metric_id"`

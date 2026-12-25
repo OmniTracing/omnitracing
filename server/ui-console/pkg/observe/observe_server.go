@@ -192,7 +192,7 @@ func (oc *ObservDataServerClient) postWithParams(path string, params netUrl.Valu
 		return fmt.Errorf("decode response failed: %w", err)
 	}
 
-	if !baseResponse.Success {
+	if !baseResponse.isOK() {
 		return fmt.Errorf("observe server post failed: %s", baseResponse.Message)
 	}
 
@@ -239,7 +239,7 @@ func (oc *ObservDataServerClient) get(path string, params netUrl.Values, respDat
 		return fmt.Errorf("decode response failed: %w", err)
 	}
 
-	if !baseResponse.Success {
+	if !baseResponse.isOK() {
 		return fmt.Errorf("observe server post failed: %s", baseResponse.Message)
 	}
 
