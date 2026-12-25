@@ -23,7 +23,7 @@ Rancher Desktop Kubernetes (`22/22` pods Running, `< 6 GiB` RAM on the `demo` pr
 | Observe data server | `server/observe-data-server` | Spring Boot 2.7.18, Java 17 | migrated, verified live |
 | Alert hub | `server/alerthub` | Spring Boot 2.7.18, Java 17 | migrated, verified live |
 | Data collector | `server/data-collector` | Spring Boot 2.7.18, Java 17 | migrated, verified live |
-| AI diagnosis | `ai/observation-ai` | Spring Boot 2.7.18, Java 17 | migrated, verified live |
+| AI diagnosis | `server/observation-ai` | Spring Boot 2.7.18, Java 17 | migrated, verified live |
 | Web console | `web/console` | React, TypeScript, Vite | migrated, verified live |
 | Stream jobs | `pipeline/flink-jobs` | Apache Flink 1.20.1, Java 17 | migrated, compile-verified |
 | OTel components | `collector/` | OTel Collector v0.135.0 (OCB) | migrated, verified live |
@@ -44,7 +44,7 @@ Rancher Desktop Kubernetes (`22/22` pods Running, `< 6 GiB` RAM on the `demo` pr
   VictoriaLogs (logs, including `POST /v2/api_server/log/queryLogs`), Elasticsearch (traces,
   including `POST /v1/api_server/trace/query_llm_conversation_ids`), and NebulaGraph (topology).
 - **`server/alerthub`** — alert aggregation, de-duplication, incidents, and dispatch (CMDB removed).
-- **`ai/observation-ai`** — AI-assisted diagnosis with pluggable OpenAI-compatible SSE client.
+- **`server/observation-ai`** — AI-assisted diagnosis backend service with pluggable OpenAI-compatible SSE client (`ai/` is reserved for future AI Agents).
 
 ### Data plane
 
@@ -104,7 +104,7 @@ cd server/data-api-server     && mvn -B test
 cd server/observe-data-server && mvn -B test
 cd server/alerthub            && mvn -B test
 cd server/data-collector      && mvn -B test
-cd ai/observation-ai          && mvn -B test
+cd server/observation-ai      && mvn -B test
 cd pipeline/flink-jobs        && mvn -B test-compile
 
 # Web console

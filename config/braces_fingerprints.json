@@ -6270,7 +6270,7 @@
       "ast_blake3": "cc40a27f197246125adaa978e57bda64ea41f54f7559e682e6344c2d30e18d91",
       "allowed_count": 1,
       "sample_files": [
-        "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/utils/SseExtractUtils.java"
+        "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/utils/SseExtractUtils.java"
       ]
     },
     "677d235be095c2284540598f1d56bba859f326d3513be84b3abcd46ffd8d272a": {
@@ -9569,7 +9569,7 @@
       "ast_blake3": "2e8ab61d73ce5845a86d431ee36192617359bfb0cd802b21b93d7045938f6b9b",
       "allowed_count": 1,
       "sample_files": [
-        "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/diagnosis/client/KnotAgentClient.java"
+        "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/diagnosis/client/KnotAgentClient.java"
       ]
     },
     "9cbd56e9cf02fdc1b11a37110118cf50297acfac8d8287d62cb0189220d2b995": {
@@ -12737,7 +12737,7 @@
       "ast_blake3": "2e8ab61d73ce5845a86d431ee36192617359bfb0cd802b21b93d7045938f6b9b",
       "allowed_count": 1,
       "sample_files": [
-        "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/diagnosis/client/KnotAgentClient.java"
+        "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/diagnosis/client/KnotAgentClient.java"
       ]
     },
     "d4022b3973bf2c00f458e5380aa196f826e14a436c20497f44f2c17774611486": {
@@ -12831,7 +12831,7 @@
       "ast_blake3": "d861219bac6b3665423c8c6c3e2bb0f59113b8cb72f5c892134235d94722fecf",
       "allowed_count": 1,
       "sample_files": [
-        "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/dto/decision/RuleSimulationResult.java"
+        "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/dto/decision/RuleSimulationResult.java"
       ]
     },
     "d4d2a92c0de1072c0c7a05b3cb95a36597375c3a1114939004782b1089444fad": {
@@ -15403,10 +15403,6 @@
     }
   },
   "scoped_fingerprints": {
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/dto/decision/RuleSimulationResult.java::d4cef118f25479a08d12d0d3e64089c49364cfc1a8247d2cfce34000d59bce5e": 1,
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/diagnosis/client/KnotAgentClient.java::9c98fe17374ae0ee06dca5426b958d028c3f7ce8bdc2f3c19b66261dbf967e58": 1,
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/diagnosis/client/KnotAgentClient.java::d3ec067f2eeb8ca6fff32e5421d1e9c128a42137ef6c03e4ffee078c3c33c1af": 1,
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/utils/SseExtractUtils.java::676a4ac367b18b89c424a78878c8209546ca8a66a24439cac921c438a91e7f8b": 1,
     "collector/internal/coordinatorclient/proto/AgentCollectorConfig.pb.go::0f3ce03ad1e51a92d082b77835c8a096558085c5fa87a7a9c90806377c328f8c": 1,
     "collector/internal/coordinatorclient/proto/AgentCollectorConfig.pb.go::3b3d92a3db9ab7ab1978b786728365161483136b8ce6be886f109b8c57321488": 1,
     "collector/internal/coordinatorclient/proto/AgentCollectorConfig.pb.go::7eec5f895325f0b1725b2bdd4c25276c2c46b0822b442700631b620909f30882": 1,
@@ -15559,6 +15555,10 @@
     "server/data-api-server/src/main/java/io/omnitracing/observation/observequeryservice/tool/support/FrontendMetricRegistry.java::6b8c3f18f4f11ce83b4358bf5ee7b23958c6c476b9432ccee7ffc0c1dd815304": 1,
     "server/data-api-server/src/main/java/io/omnitracing/observation/observequeryservice/tool/support/FrontendMetricRegistry.java::e0607492f6928190ed23fc63301d9d6637bf76906166097c7b3a6ce79377b1b8": 1,
     "server/data-api-server/src/main/java/io/omnitracing/observation/observequeryservice/tool/support/McpMarkdownFormatter.java::6de69bcb51fd304a2c65f195f0859fc376fb85a355e95a9caa71d48a4d3a1379": 1,
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/dto/decision/RuleSimulationResult.java::d4cef118f25479a08d12d0d3e64089c49364cfc1a8247d2cfce34000d59bce5e": 1,
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/diagnosis/client/KnotAgentClient.java::9c98fe17374ae0ee06dca5426b958d028c3f7ce8bdc2f3c19b66261dbf967e58": 1,
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/diagnosis/client/KnotAgentClient.java::d3ec067f2eeb8ca6fff32e5421d1e9c128a42137ef6c03e4ffee078c3c33c1af": 1,
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/utils/SseExtractUtils.java::676a4ac367b18b89c424a78878c8209546ca8a66a24439cac921c438a91e7f8b": 1,
     "server/observe-data-server/core/src/main/java/io/omnitracing/observation/core/service/LogSearchService.java::0e41aea6c357e7b1c5cd452e714df653737ea6f12545571513f9b7e026337b11": 1,
     "server/observe-data-server/core/src/main/java/io/omnitracing/observation/core/service/LogSearchService.java::3249f392a46ec88bfb1bb29dbf7b7325bd98b7a14019a30262dd260db9485ddc": 1,
     "server/observe-data-server/core/src/main/java/io/omnitracing/observation/core/service/LogSearchService.java::57c6b180e47d9c96ba94c8ba5b9176ce8c33121ef10420bb8ff2fff8bdde8dcb": 1,
@@ -17348,7 +17348,6 @@
     "web/console/vite.config.ts::ab134b50864e1dbd80c09ee3535781fe245692cb7b9691fb3b3f614c96c8e2c9": 1
   },
   "type_shape_ceilings": {
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/dto/decision/RuleSimulationResult.java::RuleSimulationResult::shape-boolean-state-explosion": 3,
     "collector/internal/coordinatorclient/proto/AgentCollectorConfig.pb.go::AgentCollectorConfigRequest::shape-leaky-mutable-state": 1,
     "collector/internal/coordinatorclient/proto/AgentCollectorConfig.pb.go::AgentCollectorConfigResponse::shape-leaky-mutable-state": 1,
     "collector/internal/coordinatorclient/proto/AgentCollectorConfig.pb.go::ServiceConfigVersion::shape-leaky-mutable-state": 1,
@@ -17381,6 +17380,7 @@
     "server/coordinator/internal/conf/conf.pb.go::Server_HTTP::shape-leaky-mutable-state": 1,
     "server/coordinator/internal/conf/conf.pb.go::Server_TraceId::shape-leaky-mutable-state": 1,
     "server/coordinator/internal/utils/ticker.go::PolicyTicker::shape-leaky-mutable-state": 1,
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/dto/decision/RuleSimulationResult.java::RuleSimulationResult::shape-boolean-state-explosion": 3,
     "server/observe-data-server/core/src/main/java/io/omnitracing/observation/core/service/impl/QueryMetricDataServiceImpl.java::QueryMetricDataServiceImpl::shape-leaky-mutable-state": 1,
     "server/observe-data-server/core/src/main/java/io/omnitracing/observation/core/storage/metric/MetricPrometheusStorage.java::MetricPrometheusStorage::shape-leaky-mutable-state": 1,
     "server/observe-data-server/core/src/main/java/io/omnitracing/observation/core/utils/feign/OpenFeignUtils.java::OpenFeignUtils::shape-leaky-mutable-state": 1,
@@ -17566,7 +17566,6 @@
     "web/console/src/store/manageInterface/index.ts::TeamProps::shape-nullable-product-explosion": 5
   },
   "file_loc_ceilings": {
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/DiagnosisRuleManagementServiceImpl.java": 833,
     "collector/processor/retroactivesamplingprocessor/processor.go": 775,
     "pipeline/flink-jobs/jaeger-trace-processor/src/main/java/com/google/protobuf/GoGoProtos.java": 900,
     "pipeline/flink-jobs/jaeger-trace-processor/src/main/java/io/jaegertracing/api_v2/Model.java": 8465,
@@ -17609,6 +17608,7 @@
     "server/coordinator/internal/conf/conf.pb.go": 629,
     "server/data-api-server/src/main/java/io/omnitracing/observation/observequeryservice/tool/support/McpMarkdownFormatter.java": 723,
     "server/data-collector/data-collector-web/src/main/java/io/omnitracing/observation/datacollector/web/service/impl/PaasInstanceServiceImpl.java": 604,
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/DiagnosisRuleManagementServiceImpl.java": 833,
     "server/ui-console/center/router/router_alert_rule.go": 887,
     "server/ui-console/center/router/router_frontend_trace.go": 999,
     "server/ui-console/center/router/router_metrics.go": 932,
@@ -17618,7 +17618,7 @@
     "server/ui-console/center/trace/jaeger/query_service.pb.go": 760,
     "server/ui-console/center/trace/query/internal/api_v3/query_service.pb.go": 759,
     "server/ui-console/models/alert_metric_template.go": 634,
-    "server/ui-console/models/alert_rule.go": 1729,
+    "server/ui-console/models/alert_rule.go": 1727,
     "server/ui-console/pkg/prom/reader.go": 749,
     "web/console/src/components/CustomAi/index.tsx": 928,
     "web/console/src/components/CustomAi/useAguiChat.ts": 1690,
@@ -17634,118 +17634,6 @@
     "web/console/src/pages/tracePage/Detail/Content/index.tsx": 886
   },
   "function_entropy_ceilings": {
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/controller/DiagnosisRuleController.java::DiagnosisRuleController.validateConditions": {
-      "max_cyclomatic": 14,
-      "max_cognitive": 18,
-      "allow_shallow_wrapper": false,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/dto/decision/RuleConditionEvaluator.java::RuleConditionEvaluator.matches": {
-      "max_cyclomatic": 11,
-      "max_cognitive": 14,
-      "allow_shallow_wrapper": false,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/handler/context/AnalysisContext.java::AnalysisContext.addAttribute": {
-      "allow_shallow_wrapper": true,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/mapper/AiIncidentAnalysisRecordMapper.java::AiIncidentAnalysisRecordMapper.casUpdateStatus": {
-      "max_params": 6,
-      "allow_shallow_wrapper": false,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/AiIncidentAnalysisRecordService.java::AiIncidentAnalysisRecordService.casUpdateStatus": {
-      "max_params": 6,
-      "allow_shallow_wrapper": false,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/diagnosis/client/DifyWorkflowClient.java::DifyWorkflowClient.parseResult": {
-      "max_cyclomatic": 23,
-      "max_cognitive": 19,
-      "allow_shallow_wrapper": false,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/diagnosis/client/KnotAgentClient.java::KnotAgentClient.extractMessageId": {
-      "max_cyclomatic": 13,
-      "max_cognitive": 14,
-      "allow_shallow_wrapper": false,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/diagnosis/client/KnotAgentClient.java::KnotAgentClient.fetchSessionId": {
-      "max_cyclomatic": 14,
-      "max_cognitive": 16,
-      "allow_shallow_wrapper": false,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/diagnosis/client/StreamState.java::StreamState.put": {
-      "allow_shallow_wrapper": true,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/AiIncidentAnalysisRecordServiceImpl.java::AiIncidentAnalysisRecordServiceImpl.casUpdateStatus": {
-      "max_params": 6,
-      "allow_shallow_wrapper": false,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/ChatAsyncService.java::ChatAsyncService.extractStreamToMsg": {
-      "max_cognitive": 16,
-      "allow_shallow_wrapper": false,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/DiagnosisDecisionServiceImpl.java::DiagnosisDecisionServiceImpl.decide": {
-      "max_cognitive": 19,
-      "allow_shallow_wrapper": false,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/DiagnosisDryRunServiceImpl.java::DiagnosisDryRunServiceImpl.dryRun": {
-      "max_cyclomatic": 13,
-      "max_cognitive": 24,
-      "max_loc": 87,
-      "allow_shallow_wrapper": false,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/DiagnosisRuleManagementServiceImpl.java::DiagnosisRuleManagementServiceImpl.computeWarnings": {
-      "max_cyclomatic": 12,
-      "max_cognitive": 19,
-      "allow_shallow_wrapper": false,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/DiagnosisRuleManagementServiceImpl.java::DiagnosisRuleManagementServiceImpl.hasInvalidValues": {
-      "max_cyclomatic": 13,
-      "max_cognitive": 18,
-      "allow_shallow_wrapper": false,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/DiagnosisRuleManagementServiceImpl.java::DiagnosisRuleManagementServiceImpl.pageRules": {
-      "max_cyclomatic": 13,
-      "max_cognitive": 13,
-      "allow_shallow_wrapper": false,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/DiagnosisRuleManagementServiceImpl.java::DiagnosisRuleManagementServiceImpl.simulate": {
-      "max_cyclomatic": 18,
-      "max_cognitive": 25,
-      "max_loc": 92,
-      "allow_shallow_wrapper": false,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/DiagnosisRuleManagementServiceImpl.java::DiagnosisRuleManagementServiceImpl.validateRule": {
-      "max_cyclomatic": 45,
-      "max_cognitive": 65,
-      "max_loc": 151,
-      "allow_shallow_wrapper": false,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/RuleFieldCatalog.java::RuleFieldCatalog.matches": {
-      "max_cyclomatic": 13,
-      "allow_shallow_wrapper": false,
-      "allow_boolean_trap": false
-    },
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/RuleFieldCatalog.java::RuleFieldCatalog.register": {
-      "max_params": 7,
-      "allow_shallow_wrapper": false,
-      "allow_boolean_trap": false
-    },
     "collector/confmap/provider/coordinatorprovider/runtime_info.go::AppendSamplePolicyAppNameAndResourceAttr": {
       "max_cyclomatic": 16,
       "max_cognitive": 45,
@@ -19622,6 +19510,118 @@
       "allow_shallow_wrapper": false,
       "allow_boolean_trap": false
     },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/controller/DiagnosisRuleController.java::DiagnosisRuleController.validateConditions": {
+      "max_cyclomatic": 14,
+      "max_cognitive": 18,
+      "allow_shallow_wrapper": false,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/dto/decision/RuleConditionEvaluator.java::RuleConditionEvaluator.matches": {
+      "max_cyclomatic": 11,
+      "max_cognitive": 14,
+      "allow_shallow_wrapper": false,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/handler/context/AnalysisContext.java::AnalysisContext.addAttribute": {
+      "allow_shallow_wrapper": true,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/mapper/AiIncidentAnalysisRecordMapper.java::AiIncidentAnalysisRecordMapper.casUpdateStatus": {
+      "max_params": 6,
+      "allow_shallow_wrapper": false,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/AiIncidentAnalysisRecordService.java::AiIncidentAnalysisRecordService.casUpdateStatus": {
+      "max_params": 6,
+      "allow_shallow_wrapper": false,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/diagnosis/client/DifyWorkflowClient.java::DifyWorkflowClient.parseResult": {
+      "max_cyclomatic": 23,
+      "max_cognitive": 19,
+      "allow_shallow_wrapper": false,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/diagnosis/client/KnotAgentClient.java::KnotAgentClient.extractMessageId": {
+      "max_cyclomatic": 13,
+      "max_cognitive": 14,
+      "allow_shallow_wrapper": false,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/diagnosis/client/KnotAgentClient.java::KnotAgentClient.fetchSessionId": {
+      "max_cyclomatic": 14,
+      "max_cognitive": 16,
+      "allow_shallow_wrapper": false,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/diagnosis/client/StreamState.java::StreamState.put": {
+      "allow_shallow_wrapper": true,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/AiIncidentAnalysisRecordServiceImpl.java::AiIncidentAnalysisRecordServiceImpl.casUpdateStatus": {
+      "max_params": 6,
+      "allow_shallow_wrapper": false,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/ChatAsyncService.java::ChatAsyncService.extractStreamToMsg": {
+      "max_cognitive": 16,
+      "allow_shallow_wrapper": false,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/DiagnosisDecisionServiceImpl.java::DiagnosisDecisionServiceImpl.decide": {
+      "max_cognitive": 19,
+      "allow_shallow_wrapper": false,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/DiagnosisDryRunServiceImpl.java::DiagnosisDryRunServiceImpl.dryRun": {
+      "max_cyclomatic": 13,
+      "max_cognitive": 24,
+      "max_loc": 87,
+      "allow_shallow_wrapper": false,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/DiagnosisRuleManagementServiceImpl.java::DiagnosisRuleManagementServiceImpl.computeWarnings": {
+      "max_cyclomatic": 12,
+      "max_cognitive": 19,
+      "allow_shallow_wrapper": false,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/DiagnosisRuleManagementServiceImpl.java::DiagnosisRuleManagementServiceImpl.hasInvalidValues": {
+      "max_cyclomatic": 13,
+      "max_cognitive": 18,
+      "allow_shallow_wrapper": false,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/DiagnosisRuleManagementServiceImpl.java::DiagnosisRuleManagementServiceImpl.pageRules": {
+      "max_cyclomatic": 13,
+      "max_cognitive": 13,
+      "allow_shallow_wrapper": false,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/DiagnosisRuleManagementServiceImpl.java::DiagnosisRuleManagementServiceImpl.simulate": {
+      "max_cyclomatic": 18,
+      "max_cognitive": 25,
+      "max_loc": 92,
+      "allow_shallow_wrapper": false,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/DiagnosisRuleManagementServiceImpl.java::DiagnosisRuleManagementServiceImpl.validateRule": {
+      "max_cyclomatic": 45,
+      "max_cognitive": 65,
+      "max_loc": 151,
+      "allow_shallow_wrapper": false,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/RuleFieldCatalog.java::RuleFieldCatalog.matches": {
+      "max_cyclomatic": 13,
+      "allow_shallow_wrapper": false,
+      "allow_boolean_trap": false
+    },
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/impl/RuleFieldCatalog.java::RuleFieldCatalog.register": {
+      "max_params": 7,
+      "allow_shallow_wrapper": false,
+      "allow_boolean_trap": false
+    },
     "server/observe-data-server/core/src/main/java/io/omnitracing/observation/core/semantic/metric/PromSemanticTranslation.java::PromSemanticTranslation.translation": {
       "max_params": 6,
       "allow_shallow_wrapper": false,
@@ -20548,7 +20548,7 @@
     "server/ui-console/models/alert_rule.go::FetchUpdateLabelFilterTargetId": {
       "max_cyclomatic": 27,
       "max_cognitive": 56,
-      "max_loc": 72,
+      "max_loc": 70,
       "allow_shallow_wrapper": false,
       "allow_boolean_trap": false
     },
@@ -23971,37 +23971,11 @@
     }
   },
   "shallow_module_allowances": [
-    "ai/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/diagnosis/client/StreamState.java",
     "server/data-api-server/src/main/java/io/omnitracing/observation/observequeryservice/service/LogService.java",
+    "server/observation-ai/observation-ai-service/src/main/java/io/omnitracing/observation/ai/service/diagnosis/client/StreamState.java",
     "server/observe-data-server/core/src/main/java/io/omnitracing/observation/core/web/controller/QueryMetricDataController.java"
   ],
   "test_assertion_files": {
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/config/DiagnosisAppConfigTest.java": 9,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/config/KafkaConsumerConfigTest.java": 2,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/controller/DiagnosisRuleControllerTest.java": 57,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/controller/IncidentAnalysisControllerTest.java": 5,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/controller/InternalIncidentAnalysisControllerTest.java": 13,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/dto/decision/RuleConditionEvaluatorTest.java": 14,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/enums/DiagnosisLifecycleStatusTest.java": 51,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/handler/RuleFilterHandlerTest.java": 2,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/mapper/AiIncidentAnalysisRecordMapperTest.java": 5,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/ChatAsyncServiceTest.java": 0,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/diagnosis/StructuredConclusionServiceImplTest.java": 8,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/diagnosis/client/DiagnosisConversationServiceTest.java": 0,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/diagnosis/client/DifyWorkflowClientTest.java": 38,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/diagnosis/client/DifyWorkflowExceptionTest.java": 2,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/diagnosis/client/DifyWorkflowLocalSmokeTest.java": 1,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/diagnosis/client/KnotAgentClientTest.java": 0,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/diagnosis/client/OpenAiCompatibleAgentClientTest.java": 9,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/impl/AiIncidentAnalysisRecordServiceImplTest.java": 5,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/impl/AiMessageRecordServiceImplTest.java": 4,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/impl/DiagnosisDecisionRecordServiceTest.java": 8,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/impl/DiagnosisDecisionServiceImplTest.java": 2,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/impl/DiagnosisDryRunServiceImplTest.java": 5,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/impl/DiagnosisPolicyServiceImplTest.java": 10,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/impl/DiagnosisRateLimiterRouterTest.java": 3,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/impl/DiagnosisRuleManagementServiceImplTest.java": 106,
-    "ai/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/impl/RuleFieldCatalogTest.java": 8,
     "collector/internal/coordinatorclient/client_test.go": 1,
     "collector/internal/coordinatorclient/pool_test.go": 2,
     "collector/processor/retroactivesamplingprocessor/and_helper_test.go": 3,
@@ -24096,6 +24070,32 @@
     "server/data-api-server/src/test/java/io/omnitracing/observation/observequeryservice/tool/support/TraceAnalyzerTest.java": 39,
     "server/data-collector/data-collector-web/src/test/java/test/InternalDataCollectorControllerTest.java": 9,
     "server/data-collector/data-collector-web/src/test/java/test/TencentcloudServiceTest.java": 0,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/config/DiagnosisAppConfigTest.java": 9,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/config/KafkaConsumerConfigTest.java": 2,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/controller/DiagnosisRuleControllerTest.java": 57,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/controller/IncidentAnalysisControllerTest.java": 5,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/controller/InternalIncidentAnalysisControllerTest.java": 13,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/dto/decision/RuleConditionEvaluatorTest.java": 14,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/enums/DiagnosisLifecycleStatusTest.java": 51,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/handler/RuleFilterHandlerTest.java": 2,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/mapper/AiIncidentAnalysisRecordMapperTest.java": 5,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/ChatAsyncServiceTest.java": 0,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/diagnosis/StructuredConclusionServiceImplTest.java": 8,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/diagnosis/client/DiagnosisConversationServiceTest.java": 0,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/diagnosis/client/DifyWorkflowClientTest.java": 38,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/diagnosis/client/DifyWorkflowExceptionTest.java": 2,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/diagnosis/client/DifyWorkflowLocalSmokeTest.java": 1,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/diagnosis/client/KnotAgentClientTest.java": 0,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/diagnosis/client/OpenAiCompatibleAgentClientTest.java": 9,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/impl/AiIncidentAnalysisRecordServiceImplTest.java": 5,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/impl/AiMessageRecordServiceImplTest.java": 4,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/impl/DiagnosisDecisionRecordServiceTest.java": 8,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/impl/DiagnosisDecisionServiceImplTest.java": 2,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/impl/DiagnosisDryRunServiceImplTest.java": 5,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/impl/DiagnosisPolicyServiceImplTest.java": 10,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/impl/DiagnosisRateLimiterRouterTest.java": 3,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/impl/DiagnosisRuleManagementServiceImplTest.java": 106,
+    "server/observation-ai/observation-ai-service/src/test/java/io/omnitracing/observation/ai/service/impl/RuleFieldCatalogTest.java": 8,
     "server/observe-data-server/core/src/test/java/io/omnitracing/observation/core/CoreApplicationTests.java": 1,
     "server/observe-data-server/core/src/test/java/io/omnitracing/observation/core/RedissonBloomTest.java": 6,
     "server/observe-data-server/core/src/test/java/io/omnitracing/observation/core/semantic/metric/PromSemanticTranslationTests.java": 2,

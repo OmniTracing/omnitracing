@@ -72,7 +72,7 @@ TMP_SQL="$(mktemp)"
     strip_db "$f"
     echo ""
   done
-  strip_db "$REPO_ROOT/ai/observation-ai/observation-ai-service/src/main/resources/init/init.sql"
+  strip_db "$REPO_ROOT/server/observation-ai/observation-ai-service/src/main/resources/init/init.sql"
 } > "$TMP_SQL"
 
 kubectl exec -i -n "$NS" "$MYSQL_POD" -- mysql --force -uroot -p"$MYSQL_ROOT_PASS" omnitracing < "$TMP_SQL" >/dev/null
