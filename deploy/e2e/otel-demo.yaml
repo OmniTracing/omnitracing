@@ -1,0 +1,436 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: otel-demo
+  labels:
+    app.kubernetes.io/part-of: omnitracing-e2e
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: product-catalog-data
+  namespace: otel-demo
+data:
+  products.json: |
+    {
+      "products": [
+        {
+          "id": "OLJCESPC7Z",
+          "name": "National Park Foundation Explorascope",
+          "description": "Manual alt-azimuth refractor telescope perfect for celestial viewing on the go.",
+          "picture": "NationalParkFoundationExplorascope.jpg",
+          "priceUsd": { "currencyCode": "USD", "units": 101, "nanos": 960000000 },
+          "categories": ["telescopes"]
+        },
+        {
+          "id": "66VCHSJNUP",
+          "name": "Starsense Explorer Refractor Telescope",
+          "description": "First telescope to use your smartphone to analyze the night sky.",
+          "picture": "StarsenseExplorer.jpg",
+          "priceUsd": { "currencyCode": "USD", "units": 349, "nanos": 950000000 },
+          "categories": ["telescopes"]
+        },
+        {
+          "id": "1YMWWN1N4O",
+          "name": "Eclipsmart Travel Refractor Telescope",
+          "description": "Dedicated solar telescope with permanently attached solar filter.",
+          "picture": "EclipsmartTravelRefractorTelescope.jpg",
+          "priceUsd": { "currencyCode": "USD", "units": 129, "nanos": 950000000 },
+          "categories": ["telescopes", "travel"]
+        },
+        {
+          "id": "L9ECAV7KIM",
+          "name": "Lens Cleaning Kit",
+          "description": "All-in-one cleaning kit for optical surfaces.",
+          "picture": "LensCleaningKit.jpg",
+          "priceUsd": { "currencyCode": "USD", "units": 21, "nanos": 950000000 },
+          "categories": ["accessories"]
+        },
+        {
+          "id": "2ZYFJ3GM2N",
+          "name": "Roof Binoculars",
+          "description": "Multi-coated binoculars suitable for daytime and night sky viewing.",
+          "picture": "RoofBinoculars.jpg",
+          "priceUsd": { "currencyCode": "USD", "units": 98, "nanos": 0 },
+          "categories": ["binoculars", "travel"]
+        },
+        {
+          "id": "0PUK6V6EV0",
+          "name": "Solar System Color Imager",
+          "description": "USB planetary camera for astrophotography.",
+          "picture": "SolarSystemColorImager.jpg",
+          "priceUsd": { "currencyCode": "USD", "units": 175, "nanos": 0 },
+          "categories": ["accessories", "assembly"]
+        }
+      ]
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: product-catalog
+  namespace: otel-demo
+  labels:
+    app: product-catalog
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: product-catalog
+  template:
+    metadata:
+      labels:
+        app: product-catalog
+    spec:
+      containers:
+        - name: product-catalog
+          image: ghcr.io/open-telemetry/demo:2.0.2-product-catalog
+          ports:
+            - containerPort: 3550
+              name: grpc
+          env:
+            - name: PRODUCT_CATALOG_PORT
+              value: "3550"
+            - name: OTEL_SERVICE_NAME
+              value: product-catalog
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: service.namespace=demo,deployment.environment=demo
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otelcol-omni-agent.omnitracing.svc.cluster.local:4317
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: grpc
+          volumeMounts:
+            - name: products
+              mountPath: /usr/src/app/products
+              readOnly: true
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+      volumes:
+        - name: products
+          configMap:
+            name: product-catalog-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: product-catalog
+  namespace: otel-demo
+spec:
+  selector:
+    app: product-catalog
+  ports:
+    - name: grpc
+      port: 3550
+      targetPort: 3550
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: currency
+  namespace: otel-demo
+  labels:
+    app: currency
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: currency
+  template:
+    metadata:
+      labels:
+        app: currency
+    spec:
+      containers:
+        - name: currency
+          image: ghcr.io/open-telemetry/demo:2.0.2-currency
+          ports:
+            - containerPort: 7001
+              name: grpc
+          env:
+            - name: CURRENCY_PORT
+              value: "7001"
+            - name: VERSION
+              value: "2.0.2"
+            - name: OTEL_SERVICE_NAME
+              value: currency
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: service.namespace=demo,deployment.environment=demo
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otelcol-omni-agent.omnitracing.svc.cluster.local:4317
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 150m
+              memory: 96Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: currency
+  namespace: otel-demo
+spec:
+  selector:
+    app: currency
+  ports:
+    - name: grpc
+      port: 7001
+      targetPort: 7001
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recommendation
+  namespace: otel-demo
+  labels:
+    app: recommendation
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: recommendation
+  template:
+    metadata:
+      labels:
+        app: recommendation
+    spec:
+      containers:
+        - name: recommendation
+          image: ghcr.io/open-telemetry/demo:2.0.2-recommendation
+          ports:
+            - containerPort: 9001
+              name: grpc
+          env:
+            - name: RECOMMENDATION_PORT
+              value: "9001"
+            - name: PRODUCT_CATALOG_ADDR
+              value: product-catalog:3550
+            - name: OTEL_SERVICE_NAME
+              value: recommendation
+            - name: OTEL_PYTHON_LOG_CORRELATION
+              value: "true"
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: service.namespace=demo,deployment.environment=demo
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otelcol-omni-agent.omnitracing.svc.cluster.local:4317
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: grpc
+            - name: OTEL_LOGS_EXPORTER
+              value: otlp
+            - name: OTEL_METRICS_EXPORTER
+              value: otlp
+            - name: OTEL_TRACES_EXPORTER
+              value: otlp
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 192Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: recommendation
+  namespace: otel-demo
+spec:
+  selector:
+    app: recommendation
+  ports:
+    - name: grpc
+      port: 9001
+      targetPort: 9001
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment
+  namespace: otel-demo
+  labels:
+    app: payment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payment
+  template:
+    metadata:
+      labels:
+        app: payment
+    spec:
+      containers:
+        - name: payment
+          image: ghcr.io/open-telemetry/demo:2.0.2-payment
+          ports:
+            - containerPort: 50051
+              name: grpc
+          env:
+            - name: PAYMENT_PORT
+              value: "50051"
+            - name: OTEL_SERVICE_NAME
+              value: payment
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: service.namespace=demo,deployment.environment=demo
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otelcol-omni-agent.omnitracing.svc.cluster.local:4317
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: grpc
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 192Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment
+  namespace: otel-demo
+spec:
+  selector:
+    app: payment
+  ports:
+    - name: grpc
+      port: 50051
+      targetPort: 50051
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ad
+  namespace: otel-demo
+  labels:
+    app: ad
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ad
+  template:
+    metadata:
+      labels:
+        app: ad
+    spec:
+      containers:
+        - name: ad
+          image: ghcr.io/open-telemetry/demo:2.0.2-ad
+          ports:
+            - containerPort: 9555
+              name: grpc
+          env:
+            - name: AD_PORT
+              value: "9555"
+            - name: OTEL_SERVICE_NAME
+              value: ad
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: service.namespace=demo,deployment.environment=demo
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otelcol-omni-agent.omnitracing.svc.cluster.local:4318
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: http/protobuf
+            - name: OTEL_LOGS_EXPORTER
+              value: otlp
+            - name: OTEL_METRICS_EXPORTER
+              value: otlp
+            - name: OTEL_TRACES_EXPORTER
+              value: otlp
+            - name: JAVA_TOOL_OPTIONS
+              value: -javaagent:/usr/src/app/opentelemetry-javaagent.jar -Xmx160m -Xms64m
+          resources:
+            requests:
+              cpu: 50m
+              memory: 160Mi
+            limits:
+              cpu: 400m
+              memory: 448Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ad
+  namespace: otel-demo
+spec:
+  selector:
+    app: ad
+  ports:
+    - name: grpc
+      port: 9555
+      targetPort: 9555
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: otel-demo
+  labels:
+    app: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: ghcr.io/open-telemetry/demo:2.0.2-frontend
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: HOSTNAME
+              value: "0.0.0.0"
+            - name: FRONTEND_PORT
+              value: "8080"
+            - name: PORT
+              value: "8080"
+            - name: FRONTEND_ADDR
+              value: :8080
+            - name: PRODUCT_CATALOG_ADDR
+              value: product-catalog:3550
+            - name: RECOMMENDATION_ADDR
+              value: recommendation:9001
+            - name: CURRENCY_ADDR
+              value: currency:7001
+            - name: AD_ADDR
+              value: ad:9555
+            - name: OTEL_SERVICE_NAME
+              value: frontend
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: service.namespace=demo,deployment.environment=demo
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otelcol-omni-agent.omnitracing.svc.cluster.local:4317
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: grpc
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 400m
+              memory: 384Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: otel-demo
+spec:
+  selector:
+    app: frontend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

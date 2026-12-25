@@ -109,11 +109,12 @@ kubectl run nebula-schema --rm -i --restart=Never -n "$NS" \
   --image=vesoft/nebula-console:v3.8.0 \
   -- -addr nebula-graphd -port 9669 -u root -p nebula -e "$NGQL_SCHEMA" || true
 
-# Ensure Elasticsearch jaeger-span-read alias template exists for ui-console Trace/LLM queries
+# Ensure Elasticsearch jaeger-span-read alias template includes full Jaeger mappings
+# (a composable _index_template shadows legacy _template/jaeger-span in ES 7.14+)
 kubectl rollout status deployment/elasticsearch -n "$NS" --timeout=180s || true
 ES_POD="$(kubectl get pod -n "$NS" -l app=elasticsearch -o jsonpath='{.items[0].metadata.name}')"
 kubectl exec -n "$NS" "$ES_POD" -- curl -sf -X PUT http://127.0.0.1:9200/_index_template/jaeger-span-read-alias \
   -H 'Content-Type: application/json' \
-  -d '{"index_patterns":["jaeger-span-*"],"template":{"aliases":{"jaeger-span-read":{}}},"priority":500}' >/dev/null || true
+  -d '{"index_patterns":["jaeger-span-*"],"priority":500,"template":{"aliases":{"jaeger-span-read":{}},"settings":{"index":{"mapping":{"nested_fields":{"limit":50}},"requests":{"cache":{"enable":true}},"number_of_shards":1,"number_of_replicas":0}},"mappings":{"dynamic_templates":[{"span_tags_map":{"path_match":"tag.*","mapping":{"type":"keyword","ignore_above":256}}},{"process_tags_map":{"path_match":"process.tag.*","mapping":{"type":"keyword","ignore_above":256}}}],"properties":{"traceID":{"type":"keyword","ignore_above":256},"spanID":{"type":"keyword","ignore_above":256},"parentSpanID":{"type":"keyword","ignore_above":256},"operationName":{"type":"keyword","ignore_above":256},"startTime":{"type":"long"},"startTimeMillis":{"type":"date","format":"epoch_millis"},"duration":{"type":"long"},"flags":{"type":"integer"},"tag":{"type":"object"},"tags":{"type":"nested","dynamic":false,"properties":{"key":{"type":"keyword","ignore_above":256},"type":{"type":"keyword","ignore_above":256},"value":{"type":"keyword","ignore_above":256}}},"references":{"type":"nested","dynamic":false,"properties":{"traceID":{"type":"keyword","ignore_above":256},"spanID":{"type":"keyword","ignore_above":256},"refType":{"type":"keyword","ignore_above":256}}},"logs":{"type":"nested","dynamic":false,"properties":{"timestamp":{"type":"long"},"fields":{"type":"nested","dynamic":false,"properties":{"key":{"type":"keyword","ignore_above":256},"type":{"type":"keyword","ignore_above":256},"value":{"type":"keyword","ignore_above":256}}}}},"process":{"properties":{"serviceName":{"type":"keyword","ignore_above":256},"tag":{"type":"object"},"tags":{"type":"nested","dynamic":false,"properties":{"key":{"type":"keyword","ignore_above":256},"type":{"type":"keyword","ignore_above":256},"value":{"type":"keyword","ignore_above":256}}}}}}}}}' >/dev/null || true
 
 echo "=== BOOTSTRAP COMPLETE ==="

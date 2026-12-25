@@ -63,6 +63,8 @@ data:
         verbosity: basic
       prometheusremotewrite:
         endpoint: http://victoria-metrics:8428/api/v1/write
+        resource_to_telemetry_conversion:
+          enabled: true
         tls:
           insecure: true
       otlphttp/logs:
