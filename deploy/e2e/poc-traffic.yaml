@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: poc-traffic-gen
+  namespace: omnitracing
+  labels:
+    app: poc-traffic-gen
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: poc-traffic-gen
+  template:
+    metadata:
+      labels:
+        app: poc-traffic-gen
+    spec:
+      containers:
+        - name: traffic
+          image: curlimages/curl:8.11.1
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                NOW_MS=$(( $(date +%s) * 1000 ))
+                START_MS=$(( NOW_MS - 900000 ))
+                NOW_S=$(date +%s)
+                START_S=$(( NOW_S - 900 ))
+                curl -sS -o /dev/null http://data-api-server:8080/actuator/health || true
+                curl -sS -o /dev/null http://observe-data-server:8080/v1/api_server/health || true
+                curl -sS -o /dev/null -X POST http://observe-data-server:8080/v1/api_server/query_metric_data \
+                  -H 'Content-Type: application/json' \
+                  -d "{\"metric_group_id\":1001,\"metric_id\":10003,\"namespace\":\"demo\",\"start_time\":${START_S},\"end_time\":${NOW_S},\"step\":60}" || true
+                curl -sS -o /dev/null -X POST http://observe-data-server:8080/v1/api_server/trace/query_trace_list \
+                  -H 'Content-Type: application/json' \
+                  -d "{\"namespace\":\"demo\",\"service_name\":\"observe-data-server\",\"start_time\":${START_MS},\"end_time\":${NOW_MS},\"limit\":5}" || true
+                curl -sS -o /dev/null -X POST http://observe-data-server:8080/v2/api_server/log/queryLogs \
+                  -H 'Content-Type: application/json' \
+                  -d "{\"namespace\":\"demo\",\"serviceName\":\"observe-data-server\",\"start\":${START_MS},\"end\":${NOW_MS},\"limit\":5}" || true
+                curl -sS -o /dev/null -X POST http://data-api-server:8080/mcp \
+                  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+                  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"poc-traffic","version":"1.0"}}}' || true
+                curl -sS -o /dev/null http://frontend.otel-demo.svc.cluster.local:8080/api/products || true
+                curl -sS -o /dev/null "http://frontend.otel-demo.svc.cluster.local:8080/api/recommendations?productIds=OLJCESPC7Z" || true
+                curl -sS -o /dev/null http://frontend.otel-demo.svc.cluster.local:8080/api/currency || true
+                curl -sS -o /dev/null "http://frontend.otel-demo.svc.cluster.local:8080/api/data?contextKeys=binoculars" || true
+                sleep 5
+              done
+          resources:
+            requests:
+              cpu: "5m"
+              memory: "16Mi"
+            limits:
+              cpu: "50m"
+              memory: "32Mi"

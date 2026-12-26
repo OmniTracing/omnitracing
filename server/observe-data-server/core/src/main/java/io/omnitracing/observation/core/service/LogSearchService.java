@@ -95,6 +95,23 @@ public class LogSearchService {
         this.logStorage = logStorage;
     }
 
+    private void enrichTraceSampledTag(Map<String, Object> jsonLog) {
+        String traceId = (String) jsonLog.get(LOG_TRACE_ID);
+        String time = (String) jsonLog.get(LGO_TRACE_TIME);
+        if (Strings.isEmpty(traceId) || Strings.isEmpty(time)) {
+            jsonLog.put(LOG_TRACE_SAMPLED_TAG, false);
+            return;
+        }
+        long ts = Long.parseLong(time);
+        if (traceStorage.isBloomFilterReady(ts)) {
+            jsonLog.put(LOG_TRACE_SAMPLED_TAG, traceStorage.checkTraceIdSample(traceId, ts));
+            return;
+        }
+        Object existing = jsonLog.get(LOG_TRACE_SAMPLED_TAG);
+        boolean sampled = Boolean.TRUE.equals(existing) || "true".equalsIgnoreCase(String.valueOf(existing));
+        jsonLog.put(LOG_TRACE_SAMPLED_TAG, sampled);
+    }
+
     public Flux<LogDataResp> queryLogs(LogQueryRequest request) {
         try {
             checkArgument(request.getLimit() > 0 && request.getLimit() <= 1000, "limit must be greater than 0, less than 1k");
@@ -139,13 +156,7 @@ public class LogSearchService {
                                         tuple.getT2(), new TypeReference<Map<String, Object>>() {
                                         });
                                 if (jsonLog != null) {
-                                    String traceId = (String) jsonLog.get(LOG_TRACE_ID);
-                                    String time = (String) jsonLog.get(LGO_TRACE_TIME);
-                                    if (Strings.isNotEmpty(traceId) && Strings.isNotEmpty(time)) {
-                                        jsonLog.put(LOG_TRACE_SAMPLED_TAG, traceStorage.checkTraceIdSample(traceId, Long.parseLong(time)));
-                                    }else{
-                                        jsonLog.put(LOG_TRACE_SAMPLED_TAG, false);
-                                    }
+                                    enrichTraceSampledTag(jsonLog);
                                     log.setLog(jsonLog);
                                 }
                                 long index = tuple.getT1();

@@ -19,12 +19,12 @@ export const buildLogQuery = (filter: LogFilter, query: string): string => {
 
   // 添加 service.name 条件
   if (filter.service_name) {
-    conditions.push(`service.name=${filter.service_name}`);
+    conditions.push(`service.name="${filter.service_name}"`);
   }
 
   // 添加 service.namespace 条件
   if (filter.namespace) {
-    conditions.push(`service.namespace=${filter.namespace}`);
+    conditions.push(`service.namespace="${filter.namespace}"`);
   }
 
   // 构建 {key=value, ...} | query 格式

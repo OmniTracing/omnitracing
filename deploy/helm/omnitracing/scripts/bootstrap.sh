@@ -42,7 +42,7 @@ MYSQL_ROOT_PASS="$(kubectl get secret omnitracing-secrets -n "$NS" -o jsonpath='
 MYSQL_POD="$(kubectl get pod -n "$NS" -l app=mysql -o jsonpath='{.items[0].metadata.name}')"
 
 strip_db() {
-  grep -viE '^[[:space:]]*(drop|create)[[:space:]]+database|^[[:space:]]*use[[:space:]]+[`]?[a-zA-Z0-9_]+[`]?[[:space:]]*;' "$1"
+  grep -viE '^[[:space:]]*(drop|create)[[:space:]]+database|^[[:space:]]*drop[[:space:]]+table|^[[:space:]]*use[[:space:]]+[`]?[a-zA-Z0-9_]+[`]?[[:space:]]*;' "$1"
 }
 
 TMP_SQL="$(mktemp)"
@@ -75,24 +75,117 @@ TMP_SQL="$(mktemp)"
   strip_db "$REPO_ROOT/server/observation-ai/observation-ai-service/src/main/resources/init/init.sql"
 } > "$TMP_SQL"
 
-kubectl exec -i -n "$NS" "$MYSQL_POD" -- mysql --force -uroot -p"$MYSQL_ROOT_PASS" omnitracing < "$TMP_SQL" >/dev/null
+kubectl exec -i -n "$NS" "$MYSQL_POD" -- mysql --default-character-set=utf8mb4 --force -uroot -p"$MYSQL_ROOT_PASS" omnitracing < "$TMP_SQL" >/dev/null
 rm -f "$TMP_SQL"
 echo "MySQL schema table count:"
 kubectl exec -n "$NS" "$MYSQL_POD" -- mysql -uroot -p"$MYSQL_ROOT_PASS" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='omnitracing';"
 
 NOW_TS="$(date +%s)"
-kubectl exec -i -n "$NS" "$MYSQL_POD" -- mysql -uroot -p"$MYSQL_ROOT_PASS" omnitracing <<EOF
+kubectl exec -i -n "$NS" "$MYSQL_POD" -- mysql --default-character-set=utf8mb4 -uroot -p"$MYSQL_ROOT_PASS" omnitracing <<EOF
 INSERT IGNORE INTO datasource
   (name, description, category, plugin_id, plugin_type, plugin_type_name, cluster_name, settings, status, http, auth, created_at, created_by, updated_at, updated_by, is_default)
 VALUES
   ('VictoriaMetrics', 'Default OmniTracing metrics store', 'timeseries', 0, 'prometheus', 'Prometheus', 'default', '{}', 'enabled', '{"url":"http://victoria-metrics:8428"}', '{}', $NOW_TS, 'root', $NOW_TS, 'root', 1),
   ('Elasticsearch', 'Default OmniTracing ES trace/log store', 'logging', 0, 'elasticsearch', 'Elasticsearch', 'default', '{"version":"8.0.0"}', 'enabled', '{"url":"http://elasticsearch:9200"}', '{}', $NOW_TS, 'root', $NOW_TS, 'root', 0),
   ('Jaeger', 'Default OmniTracing Jaeger query service', 'tracing', 0, 'jaeger', 'Jaeger', 'default', '{"version":"v3"}', 'enabled', '{"url":"http://jaeger-query:16686/jaeger"}', '{}', $NOW_TS, 'root', $NOW_TS, 'root', 0);
+
+INSERT IGNORE INTO ob_targets
+  (project_id, biz_group_id, target_id, target_type, language, alias, protocol, ingest_method, ingest_status, probe_type, git_url, create_by, update_by, deleted)
+VALUES
+  (1, 1, 'observe-data-server', 'backend', 'java', 'Observe Data Server (1.33.x Agent)', 'otel', 'push', 1, 'agent', '', 'root', 'root', 'n'),
+  (1, 1, 'data-api-server', 'backend', 'java', 'Data API Server (1.33.x Agent)', 'otel', 'push', 1, 'agent', '', 'root', 'root', 'n'),
+  (1, 1, 'frontend', 'backend', 'nodejs', 'Frontend Web', 'otel', 'push', 1, 'sdk', '', 'root', 'root', 'n'),
+  (1, 1, 'product-catalog', 'backend', 'golang', 'Product Catalog', 'otel', 'push', 1, 'sdk', '', 'root', 'root', 'n'),
+  (1, 1, 'recommendation', 'backend', 'python', 'Recommendation', 'otel', 'push', 1, 'sdk', '', 'root', 'root', 'n'),
+  (1, 1, 'ad', 'backend', 'java', 'Ad Service', 'otel', 'push', 1, 'agent', '', 'root', 'root', 'n'),
+  (1, 1, 'currency', 'backend', 'other', 'Currency Service', 'otel', 'push', 1, 'sdk', '', 'root', 'root', 'n'),
+  (1, 1, 'payment', 'backend', 'nodejs', 'Payment Service', 'otel', 'push', 1, 'sdk', '', 'root', 'root', 'n'),
+  (1, 1, 'ai-assistant-service', 'backend', 'python', 'AI Assistant', 'otel', 'push', 1, 'sdk', '', 'root', 'root', 'n'),
+  (1, 1, 'omnitracing-web', 'frontend', 'typescript', 'OmniTracing Console', 'otel', 'push', 1, 'sdk', '', 'root', 'root', 'n');
+
+INSERT IGNORE INTO t_paas_metric
+  (usage_type, paas_type, namespace, metric_name, metric_cname, unit, period, stat_type, status, category, create_by, update_by, deleted)
+VALUES
+  ('DASHBOARD', 'CDB', 'OMNI/CDB', 'cpu_use_rate', 'CPU利用率', 'percent', 60, 'avg', 'enabled', '资源监控', 'root', 'root', 0),
+  ('DASHBOARD', 'CDB', 'OMNI/CDB', 'memory_use_rate', '内存利用率', 'percent', 60, 'avg', 'enabled', '资源监控', 'root', 'root', 0),
+  ('DASHBOARD', 'CDB', 'OMNI/CDB', 'mysql_connections', '连接数', 'count', 60, 'avg', 'enabled', '引擎监控', 'root', 'root', 0),
+  ('DASHBOARD', 'CDB', 'OMNI/CDB', 'mysql_qps', 'QPS', 'qps', 60, 'avg', 'enabled', '性能指标', 'root', 'root', 0),
+  ('DASHBOARD', 'CDB', 'OMNI/CDB', 'slow_queries', '慢查询数', 'count', 60, 'sum', 'enabled', '引擎监控', 'root', 'root', 0),
+  ('DASHBOARD', 'REDIS', 'OMNI/REDIS', 'redis_used_memory', '已用内存', 'bytes', 60, 'avg', 'enabled', '资源监控', 'root', 'root', 0),
+  ('DASHBOARD', 'REDIS', 'OMNI/REDIS', 'redis_qps', '命令QPS', 'qps', 60, 'avg', 'enabled', '性能指标', 'root', 'root', 0),
+  ('DASHBOARD', 'ES', 'OMNI/ES', 'es_cluster_status', '集群健康', 'count', 60, 'last', 'enabled', '资源监控', 'root', 'root', 0),
+  ('DASHBOARD', 'CKAFKA', 'OMNI/KAFKA', 'kafka_consumer_lag', '消费堆积', 'count', 60, 'max', 'enabled', '性能指标', 'root', 'root', 0);
+
+INSERT IGNORE INTO t_paas_instance
+  (group_id, name, instance_id, region, ip, port, type, status, env, create_by, update_by, deleted)
+VALUES
+  (1, 'mysql-demo', 'mysql-demo-01', 'local', 'mysql', 3306, 'CDB', 'enabled', 'demo', 'root', 'root', 0),
+  (1, 'redis-demo', 'redis-demo-01', 'local', 'redis', 6379, 'REDIS', 'enabled', 'demo', 'root', 'root', 0),
+  (1, 'es-demo', 'es-demo-01', 'local', 'elasticsearch', 9200, 'ES', 'enabled', 'demo', 'root', 'root', 0),
+  (1, 'kafka-demo', 'kafka-demo-01', 'local', 'kafka', 9092, 'CKAFKA', 'enabled', 'demo', 'root', 'root', 0);
+
+INSERT IGNORE INTO t_service_paas_instance_relation
+  (group_id, service_name, instance_id, env, create_by, update_by, deleted)
+VALUES
+  (1, 'frontend', 'mysql-demo-01', 'demo', 'root', 'root', 0),
+  (1, 'frontend', 'redis-demo-01', 'demo', 'root', 'root', 0),
+  (1, 'frontend', 'es-demo-01', 'demo', 'root', 'root', 0),
+  (1, 'frontend', 'kafka-demo-01', 'demo', 'root', 'root', 0);
+
+INSERT IGNORE INTO board
+  (group_id, name, ident, tags, public, built_in, hide, create_at, create_by, update_at, update_by)
+VALUES
+  (1, 'OmniTracing Demo Dashboard', 'omnitracing-demo-dashboard', 'demo apm', 1, 0, 0, $NOW_TS, 'root', $NOW_TS, 'root');
+
+INSERT IGNORE INTO board_payload (id, payload)
+SELECT id, '{"var":[],"panels":[]}' FROM board WHERE ident='omnitracing-demo-dashboard';
 EOF
 
-echo "[5/6] Seeding Redis default collector config..."
+# Idempotently add hub_his_alerts composite index required by FORCE INDEX in /dataAnalysis
+kubectl exec -n "$NS" "$MYSQL_POD" -- mysql --force -uroot -p"$MYSQL_ROOT_PASS" omnitracing -e \
+  "ALTER TABLE hub_his_alerts ADD INDEX index_start_time_group_id_create_at (start_time, group_id, create_at);" >/dev/null 2>&1 || true
+
+echo "[5/6] Seeding default & demo sampling policies (MySQL + Redis)..."
 REDIS_POD="$(kubectl get pod -n "$NS" -l app=redis -o jsonpath='{.items[0].metadata.name}')"
-kubectl exec -n "$NS" "$REDIS_POD" -- redis-cli SET "collector:default:config" '{"sampling_rate":1.0,"env":"demo"}' >/dev/null
+START_DATE="$NOW_TS"
+END_DATE="$((NOW_TS + 25 * 86400))"
+DEFAULT_POLICY_JSON='[{"name":"trace-error-status-policy","type":"status_code","status_code":{"status_codes":["ERROR"]}},{"name":"slow-trace-latency-policy","type":"latency","latency":{"threshold_ms":200}},{"name":"rate-guarantee-default","type":"rate_guarantee","rate_guarantee":{"interval":600}},{"name":"probabilistic-default","type":"probabilistic","probabilistic":{"sampling_percentage":50}}]'
+SVC_POLICY_JSON="[{\"name\":\"observe-slow-request-sampling\",\"type\":\"latency\",\"start_date\":${START_DATE},\"end_date\":${END_DATE},\"latency\":{\"threshold_ms\":100}},{\"name\":\"observe-http-5xx-sampling\",\"type\":\"status_code\",\"start_date\":${START_DATE},\"end_date\":${END_DATE},\"status_code\":{\"status_codes\":[\"ERROR\"]}}]"
+DEFAULT_POLICY_YAML="$(cat <<'YAML'
+policies:
+  - name: trace-error-status-policy
+    type: status_code
+    status_code:
+      status_codes:
+        - ERROR
+  - name: slow-trace-latency-policy
+    type: latency
+    latency:
+      threshold_ms: 200
+  - name: rate-guarantee-default
+    type: rate_guarantee
+    rate_guarantee:
+      interval: 600
+  - name: probabilistic-default
+    type: probabilistic
+    probabilistic:
+      sampling_percentage: 50
+YAML
+)"
+kubectl exec -i -n "$NS" "$MYSQL_POD" -- mysql -uroot -p"$MYSQL_ROOT_PASS" --default-character-set=utf8mb4 omnitracing <<EOF
+INSERT INTO agent_collector_config (service_name, config_content, config_type, version, namespace, reload_update, modifier)
+SELECT 'default', '${DEFAULT_POLICY_JSON}', 'active_default', 1, 'demo', 0, 'root'
+WHERE NOT EXISTS (SELECT 1 FROM agent_collector_config WHERE config_type = 'active_default');
+
+INSERT INTO agent_collector_config (service_name, config_content, config_type, version, namespace, reload_update, modifier)
+SELECT 'observe-data-server', '${SVC_POLICY_JSON}', 'active_dynamic', 1, 'demo', 1, 'root'
+WHERE NOT EXISTS (SELECT 1 FROM agent_collector_config WHERE service_name = 'observe-data-server' AND config_type = 'active_dynamic' AND namespace = 'demo');
+EOF
+kubectl exec -n "$NS" "$REDIS_POD" -- redis-cli DEL "collector:default:config" >/dev/null
+kubectl exec -n "$NS" "$REDIS_POD" -- redis-cli HSET "collector:default:config" \
+  dynamicConfig "$DEFAULT_POLICY_YAML" \
+  dynamicVersion "1" \
+  reloadUpdate "false" >/dev/null
 
 echo "[6/6] Initializing NebulaGraph space 'common'..."
 kubectl rollout status deployment/nebula-metad -n "$NS" --timeout=180s
@@ -109,12 +202,9 @@ kubectl run nebula-schema --rm -i --restart=Never -n "$NS" \
   --image=vesoft/nebula-console:v3.8.0 \
   -- -addr nebula-graphd -port 9669 -u root -p nebula -e "$NGQL_SCHEMA" || true
 
-# Ensure Elasticsearch jaeger-span-read alias template includes full Jaeger mappings
-# (a composable _index_template shadows legacy _template/jaeger-span in ES 7.14+)
+# Ensure Elasticsearch ILM policy, composable Jaeger templates (eager_global_ordinals +
+# tags.value.ignore_above=1024 + tagType), and rollover aliases are installed
 kubectl rollout status deployment/elasticsearch -n "$NS" --timeout=180s || true
-ES_POD="$(kubectl get pod -n "$NS" -l app=elasticsearch -o jsonpath='{.items[0].metadata.name}')"
-kubectl exec -n "$NS" "$ES_POD" -- curl -sf -X PUT http://127.0.0.1:9200/_index_template/jaeger-span-read-alias \
-  -H 'Content-Type: application/json' \
-  -d '{"index_patterns":["jaeger-span-*"],"priority":500,"template":{"aliases":{"jaeger-span-read":{}},"settings":{"index":{"mapping":{"nested_fields":{"limit":50}},"requests":{"cache":{"enable":true}},"number_of_shards":1,"number_of_replicas":0}},"mappings":{"dynamic_templates":[{"span_tags_map":{"path_match":"tag.*","mapping":{"type":"keyword","ignore_above":256}}},{"process_tags_map":{"path_match":"process.tag.*","mapping":{"type":"keyword","ignore_above":256}}}],"properties":{"traceID":{"type":"keyword","ignore_above":256},"spanID":{"type":"keyword","ignore_above":256},"parentSpanID":{"type":"keyword","ignore_above":256},"operationName":{"type":"keyword","ignore_above":256},"startTime":{"type":"long"},"startTimeMillis":{"type":"date","format":"epoch_millis"},"duration":{"type":"long"},"flags":{"type":"integer"},"tag":{"type":"object"},"tags":{"type":"nested","dynamic":false,"properties":{"key":{"type":"keyword","ignore_above":256},"type":{"type":"keyword","ignore_above":256},"value":{"type":"keyword","ignore_above":256}}},"references":{"type":"nested","dynamic":false,"properties":{"traceID":{"type":"keyword","ignore_above":256},"spanID":{"type":"keyword","ignore_above":256},"refType":{"type":"keyword","ignore_above":256}}},"logs":{"type":"nested","dynamic":false,"properties":{"timestamp":{"type":"long"},"fields":{"type":"nested","dynamic":false,"properties":{"key":{"type":"keyword","ignore_above":256},"type":{"type":"keyword","ignore_above":256},"value":{"type":"keyword","ignore_above":256}}}}},"process":{"properties":{"serviceName":{"type":"keyword","ignore_above":256},"tag":{"type":"object"},"tags":{"type":"nested","dynamic":false,"properties":{"key":{"type":"keyword","ignore_above":256},"type":{"type":"keyword","ignore_above":256},"value":{"type":"keyword","ignore_above":256}}}}}}}}}' >/dev/null || true
+NAMESPACE="$NS" bash "$CHART_DIR/scripts/init-es-jaeger-rollover.sh"
 
 echo "=== BOOTSTRAP COMPLETE ==="

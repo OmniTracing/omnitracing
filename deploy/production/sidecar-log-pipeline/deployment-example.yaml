@@ -1,0 +1,125 @@
+# Production Pod Example:
+#   App (OTEL_LOGS_EXPORTER=experimental-otlp/stdout -> stdout redirected to shared volume + logrotate)
+#   + Sidecar otelcol-omni-agent (filelog/json_stdout -> otlpjson -> kafka/log with file_storage queue)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+  namespace: default
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: order-service
+  template:
+    metadata:
+      labels:
+        app: order-service
+    spec:
+      initContainers:
+        - name: otel-javaagent-init
+          image: ghcr.io/open-telemetry/opentelemetry-java-instrumentation/agent:1.33.0
+          command: ["cp", "/javaagent.jar", "/shared-agent/opentelemetry-javaagent.jar"]
+          volumeMounts:
+            - name: otel-agent
+              mountPath: /shared-agent
+      containers:
+        - name: order-service
+          image: mycompany/order-service:1.0.0
+          command: ["/opt/omnitracing/entrypoint.sh"]
+          args: ["java", "-jar", "/app/order-service.jar"]
+          env:
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - name: POD_IP
+              valueFrom: { fieldRef: { fieldPath: status.podIP } }
+            - name: DEPLOY_ENV
+              value: "prod"
+            - name: JAVA_TOOL_OPTIONS
+              value: "-javaagent:/shared-agent/opentelemetry-javaagent.jar"
+            - name: OTEL_SERVICE_NAME
+              value: "order-service"
+            # entrypoint.sh validates DEPLOY_ENV in fixed enum (uat | pre | grey | prod) -> service.namespace
+            # and injects POD_IP -> service.instance.id (aligned with OmniTracing Console env & IP selectors).
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: "service.namespace=prod,deployment.environment=prod,service.instance.id=$(POD_IP),k8s.pod.name=$(POD_NAME)"
+            # Traces & Metrics push to local sidecar loopback; Logs offload asynchronously via stdout OTLP JSON file.
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://127.0.0.1:4317"
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: "grpc"
+            - name: OTEL_TRACES_EXPORTER
+              value: "otlp"
+            - name: OTEL_METRICS_EXPORTER
+              value: "otlp"
+            - name: OTEL_LOGS_EXPORTER
+              value: "experimental-otlp/stdout"
+            - name: SHARED_LOG_FILE
+              value: "/data/log/shared-logs/app.log"
+          volumeMounts:
+            - name: otel-agent
+              mountPath: /shared-agent
+              readOnly: true
+            - name: shared-logs
+              mountPath: /data/log/shared-logs
+            - name: logrotate-config
+              mountPath: /etc/logrotate.d/app-otlp.conf
+              subPath: app-otlp.conf
+              readOnly: true
+
+        - name: otelcol-sidecar
+          image: omnitracing/otelcol-omni-agent:demo
+          args:
+            - --config=/etc/otelcol/config.yaml
+            - --config=coord:coordinator.omnitracing.svc.cluster.local:9000
+          env:
+            - name: OTEL_ENV
+              value: "prod"
+            - name: APP_NAME
+              value: "order-service"
+          ports:
+            - containerPort: 4317
+              name: otlp-grpc
+            - containerPort: 4318
+              name: otlp-http
+            - containerPort: 50053
+              name: health
+          readinessProbe:
+            httpGet:
+              path: /health/status
+              port: 50053
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: sidecar-config
+              mountPath: /etc/otelcol/config.yaml
+              subPath: config.yaml
+              readOnly: true
+            - name: shared-logs
+              mountPath: /data/log/shared-logs
+              readOnly: true
+            - name: sidecar-storage
+              mountPath: /app/log/filelog
+            - name: sidecar-metric-storage
+              mountPath: /data/applogs/otelcol-contrib/metric_output
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits: { cpu: "1000m", memory: "512Mi" }
+      volumes:
+        - name: otel-agent
+          emptyDir: {}
+        - name: shared-logs
+          emptyDir:
+            sizeLimit: 2Gi
+        - name: sidecar-storage
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: sidecar-metric-storage
+          emptyDir:
+            sizeLimit: 512Mi
+        - name: sidecar-config
+          configMap:
+            name: otelcol-sidecar-config
+        - name: logrotate-config
+          configMap:
+            name: app-logrotate-config

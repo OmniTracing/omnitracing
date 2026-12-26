@@ -1,146 +1,185 @@
-import React, { useMemo, useState } from 'react';
-import { Tag, Button } from 'antd';
-import { BulbOutlined, CheckCircleTwoTone, AimOutlined, FileTextOutlined, ExperimentOutlined } from '@ant-design/icons';
-import styles from './AiSummaryPanel.module.less';
+import * as React from 'react';
+import { useHistory } from 'react-router-dom';
+import { CheckCircle2, ChevronDown, ChevronUp, Crosshair, FileText, FlaskConical, Sparkles } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { renderTextWithEntityLinks } from '@/components/CustomAi/DavisMarkdown';
 
-/**
- * YAPI 277824 返回结构 data.simplificationSummary
- * 简化诊断报告(结构化字段)
- */
 export interface ISimplificationSummary {
-  confidence?: string; // 置信度:如 "高" / "中" / "低" 或英文 HIGH/MEDIUM/LOW
-  alertDigest?: string; // 告警摘要
-  directCause?: string; // 直接原因(整个报告最关键结论)
-  keyEvidence?: string[]; // 关键证据列表
-  recommendations?: string[]; // 处置建议列表
+  confidence?: string;
+  alertDigest?: string;
+  directCause?: string;
+  keyEvidence?: string[];
+  recommendations?: string[];
 }
 
 interface IProps {
-  /** 结构化的简化诊断报告;为空时组件不渲染任何内容 */
   simplification?: ISimplificationSummary | null;
 }
 
-/** 关键证据默认展示条数,超过则折叠 */
 const EVIDENCE_COLLAPSE_LIMIT = 5;
 
-/** 置信度显示映射:兼容中文/英文,并返回对应 antd Tag color */
-const getConfidenceMeta = (raw?: string): { text: string; color: string } | null => {
-  if (!raw) return null;
-  const v = String(raw).trim();
-  if (!v) return null;
-  const upper = v.toUpperCase();
-  if (upper === 'HIGH' || v === '高') return { text: '高', color: 'green' };
-  if (upper === 'MEDIUM' || upper === 'MID' || v === '中') return { text: '中', color: 'orange' };
-  if (upper === 'LOW' || v === '低') return { text: '低', color: 'default' };
-  // 未识别的枚举,原样透传(蓝色)
-  return { text: v, color: 'blue' };
-};
+function cleanLines(items?: string[]): string[] {
+  if (!Array.isArray(items)) {
+    return [];
+  }
+  return items.map((v) => (v || '').trim()).filter(Boolean);
+}
 
-const AiSummaryPanel: React.FC<IProps> = ({ simplification }) => {
-  const [evidenceExpanded, setEvidenceExpanded] = useState(false);
+function resolveConfidenceBadge(
+  raw?: string,
+): { label: string; variant: 'success' | 'warning' | 'secondary' | 'outline' } | null {
+  const clean = (raw || '').trim();
+  if (!clean) return null;
+  const upper = clean.toUpperCase();
+  if (upper === 'HIGH' || clean === '高') return { label: '置信度：高', variant: 'success' };
+  if (upper === 'MEDIUM' || upper === 'MID' || clean === '中') return { label: '置信度：中', variant: 'warning' };
+  if (upper === 'LOW' || clean === '低') return { label: '置信度：低', variant: 'secondary' };
+  return { label: `置信度：${clean}`, variant: 'outline' };
+}
 
-  // 判定结构化字段是否有可展示内容(五个字段任一非空即可)
-  const hasStructured = useMemo(() => {
-    if (!simplification) return false;
-    const { confidence, alertDigest, directCause, keyEvidence, recommendations } = simplification;
-    return !!(
-      (confidence && String(confidence).trim()) ||
-      (alertDigest && alertDigest.trim()) ||
-      (directCause && directCause.trim()) ||
-      (Array.isArray(keyEvidence) && keyEvidence.some((v) => v && v.trim())) ||
-      (Array.isArray(recommendations) && recommendations.some((v) => v && v.trim()))
-    );
-  }, [simplification]);
+function EvidenceSection({
+  evidenceList,
+  onNavigate,
+}: {
+  evidenceList: string[];
+  onNavigate: (url: string) => void;
+}) {
+  const [expanded, setExpanded] = React.useState(false);
+  if (evidenceList.length === 0) return null;
 
-  // 无结构化内容时不渲染(外层已经不会展示该 tab,这里做双保险)
-  if (!hasStructured) return null;
-
-  const { confidence, alertDigest, directCause, keyEvidence = [], recommendations = [] } = simplification || {};
-  const confMeta = getConfidenceMeta(confidence);
-
-  // 关键证据折叠:超过 EVIDENCE_COLLAPSE_LIMIT 条时默认只显示前 N 条
-  const evidenceList = (keyEvidence || []).filter((v) => v && v.trim());
-  const evidenceOverflow = evidenceList.length > EVIDENCE_COLLAPSE_LIMIT;
-  const visibleEvidence = evidenceExpanded || !evidenceOverflow ? evidenceList : evidenceList.slice(0, EVIDENCE_COLLAPSE_LIMIT);
-
-  const recommendList = (recommendations || []).filter((v) => v && v.trim());
+  const overflowCount = evidenceList.length - EVIDENCE_COLLAPSE_LIMIT;
+  const visible = expanded || overflowCount <= 0 ? evidenceList : evidenceList.slice(0, EVIDENCE_COLLAPSE_LIMIT);
 
   return (
-    <div className={styles.panel}>
-      {/* 头部:标题 + AI置信度 */}
-      <div className={styles.panelHeader}>
-        <span className={styles.panelHeaderTitle}>
-          <BulbOutlined className={styles.panelHeaderIcon} />
-          AI 诊断报告
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between">
+        <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+          <FlaskConical className="size-3.5 text-primary" />
+          关键观测证据链
         </span>
-        {confMeta && (
-          <span className={styles.panelHeaderMeta}>
-            AI置信度：<Tag color={confMeta.color}>{confMeta.text}</Tag>
-          </span>
-        )}
+        <Badge variant="secondary">{evidenceList.length} 项证据</Badge>
       </div>
-
-      {/* 告警摘要 */}
-      {alertDigest && alertDigest.trim() && (
-        <section className={styles.section}>
-          <div className={styles.sectionTitle}>
-            <FileTextOutlined className={styles.sectionIcon} />
-            告警摘要
-          </div>
-          <div className={styles.sectionText}>{alertDigest}</div>
-        </section>
+      <ol className="m-0 flex list-none flex-col gap-1.5 pl-0">
+        {visible.map((item, idx) => (
+          <li
+            key={idx}
+            className="flex items-start gap-2 rounded-md border border-border/70 bg-muted/40 px-3 py-2 text-xs leading-relaxed text-foreground"
+          >
+            <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded bg-secondary font-mono text-xs font-semibold text-secondary-foreground">
+              {idx + 1}
+            </span>
+            <span className="min-w-0 flex-1">{renderTextWithEntityLinks(item, onNavigate)}</span>
+          </li>
+        ))}
+      </ol>
+      {overflowCount > 0 && (
+        <div>
+          <Button variant="ghost" size="sm" onClick={() => setExpanded((v) => !v)}>
+            {expanded ? <ChevronUp data-icon="inline-start" /> : <ChevronDown data-icon="inline-start" />}
+            {expanded ? '收起证据' : `展开其余 ${overflowCount} 条证据`}
+          </Button>
+        </div>
       )}
+    </div>
+  );
+}
 
-      {/* 直接原因:重点结论,独立高亮卡片 */}
-      {directCause && directCause.trim() && (
-        <section className={`${styles.section} ${styles.sectionCause}`}>
-          <div className={styles.sectionTitle}>
-            <AimOutlined className={styles.sectionIcon} />
-            直接原因
-          </div>
-          <div className={styles.causeText}>{directCause}</div>
-        </section>
-      )}
+function RecommendationSection({
+  recommendList,
+  onNavigate,
+}: {
+  recommendList: string[];
+  onNavigate: (url: string) => void;
+}) {
+  if (recommendList.length === 0) return null;
+  return (
+    <>
+      <Separator />
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+            <CheckCircle2 className="size-3.5 text-success" />
+            止损与修复建议
+          </span>
+          <Badge variant="outline">{recommendList.length} 条建议</Badge>
+        </div>
+        <ul className="m-0 flex list-none flex-col gap-1.5 pl-0">
+          {recommendList.map((item, idx) => (
+            <li key={idx} className="flex items-start gap-2 text-sm leading-relaxed text-foreground">
+              <CheckCircle2 className="mt-1 size-4 shrink-0 text-success" />
+              <span>{renderTextWithEntityLinks(item, onNavigate)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
+  );
+}
 
-      {/* 关键证据 */}
-      {evidenceList.length > 0 && (
-        <section className={styles.section}>
-          <div className={styles.sectionTitle}>
-            <ExperimentOutlined className={styles.sectionIcon} />
-            关键证据
-            <span className={styles.sectionCount}>共 {evidenceList.length} 条</span>
+const AiSummaryPanel: React.FC<IProps> = ({ simplification }) => {
+  const history = useHistory();
+  if (!simplification) return null;
+
+  const confBadge = resolveConfidenceBadge(simplification.confidence);
+  const digest = (simplification.alertDigest || '').trim();
+  const cause = (simplification.directCause || '').trim();
+  const evidenceList = cleanLines(simplification.keyEvidence);
+  const recommendList = cleanLines(simplification.recommendations);
+
+  if (!confBadge && !digest && !cause && evidenceList.length === 0 && recommendList.length === 0) {
+    return null;
+  }
+  const onNavigate = (url: string) => history.push(url);
+
+  return (
+    <div className="davis-ui my-2">
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="flex size-7 items-center justify-center rounded-md bg-primary/10 text-primary">
+                <Sparkles className="size-4" />
+              </span>
+              <div className="flex flex-col gap-0.5">
+                <CardTitle>Davis AI 故障根因诊断报告</CardTitle>
+                <CardDescription>基于 Google ADK + 可观测 MCP 多维遥测证据自动收敛</CardDescription>
+              </div>
+            </div>
+            {confBadge && <Badge variant={confBadge.variant}>{confBadge.label}</Badge>}
           </div>
-          <ol className={styles.evidenceList}>
-            {visibleEvidence.map((item, idx) => (
-              <li key={idx}>{item}</li>
-            ))}
-          </ol>
-          {evidenceOverflow && (
-            <Button type='link' size='small' className={styles.moreBtn} onClick={() => setEvidenceExpanded((v) => !v)}>
-              {evidenceExpanded ? '收起' : `展开剩余 ${evidenceList.length - EVIDENCE_COLLAPSE_LIMIT} 条`}
-            </Button>
+        </CardHeader>
+
+        <CardContent className="flex flex-col gap-4">
+          {digest && (
+            <div className="flex flex-col gap-1">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                <FileText className="size-3.5 text-primary" />
+                故障摘要
+              </span>
+              <p className="m-0 text-sm leading-relaxed text-foreground">{renderTextWithEntityLinks(digest, onNavigate)}</p>
+            </div>
           )}
-        </section>
-      )}
 
-      {/* 处置建议 */}
-      {recommendList.length > 0 && (
-        <section className={styles.section}>
-          <div className={styles.sectionTitle}>
-            <CheckCircleTwoTone twoToneColor='#52c41a' className={styles.sectionIcon} />
-            处置建议
-            <span className={styles.sectionCount}>共 {recommendList.length} 条</span>
-          </div>
-          <ul className={styles.recommendList}>
-            {recommendList.map((item, idx) => (
-              <li key={idx}>
-                <CheckCircleTwoTone twoToneColor='#52c41a' className={styles.recommendIcon} />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+          {cause && (
+            <Alert variant="primary">
+              <AlertTitle className="text-primary">
+                <Crosshair className="size-4" />
+                直接根因结论
+              </AlertTitle>
+              <AlertDescription className="pt-1 font-medium text-foreground">
+                {renderTextWithEntityLinks(cause, onNavigate)}
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <EvidenceSection evidenceList={evidenceList} onNavigate={onNavigate} />
+          <RecommendationSection recommendList={recommendList} onNavigate={onNavigate} />
+        </CardContent>
+      </Card>
     </div>
   );
 };

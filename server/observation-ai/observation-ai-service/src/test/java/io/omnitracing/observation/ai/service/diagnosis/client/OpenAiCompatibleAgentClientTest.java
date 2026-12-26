@@ -42,27 +42,34 @@ class OpenAiCompatibleAgentClientTest {
         DiagnosisAppConfig cfg = new DiagnosisAppConfig();
         OpenAiCompatibleAgentClient client = new OpenAiCompatibleAgentClient(cfg);
         ConversationContext ctx = client.newConversation("default");
-        List<String> events = new ArrayList<>();
+        List<String> lifecycleEvents = new ArrayList<>();
+        List<String> callbackTypes = new ArrayList<>();
         List<String> deltas = new ArrayList<>();
 
         client.chat(ctx, "hello", new AgentStreamHandler() {
             @Override
             public void onStart(KnotSseEventObj ev) {
-                events.add(ev.getType());
+                lifecycleEvents.add(ev.getType());
             }
 
             @Override
             public void onEventCallBack(KnotSseEventObj ev) {
-                deltas.add(ev.getDelta());
+                callbackTypes.add(ev.getType());
+                if (ev.getDelta() != null) {
+                    deltas.add(ev.getDelta());
+                }
             }
 
             @Override
             public void onComplete(KnotSseEventObj ev) {
-                events.add(ev.getType());
+                lifecycleEvents.add(ev.getType());
             }
         });
 
-        assertEquals(List.of("start", "complete"), events);
+        assertEquals(List.of("RUN_STARTED", "RUN_FINISHED"), lifecycleEvents);
+        assertEquals(
+                List.of("RUN_STARTED", "TEXT_MESSAGE_START", "TEXT_MESSAGE_CONTENT", "TEXT_MESSAGE_END"),
+                callbackTypes);
         assertEquals(1, deltas.size());
         assertTrue(deltas.get(0).contains("without an LLM endpoint/API key configured"));
     }

@@ -14,6 +14,7 @@ stringData:
   nebula-user: {{ .Values.secrets.nebulaUser | quote }}
   nebula-password: {{ .Values.secrets.nebulaPassword | quote }}
   openai-token: {{ .Values.secrets.openaiToken | quote }}
+  deepseek-api-key: {{ .Values.secrets.deepseekApiKey | default .Values.secrets.openaiToken | quote }}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

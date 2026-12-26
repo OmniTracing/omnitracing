@@ -101,10 +101,13 @@ func InitActivePolicyScheduleJob(ctx *ctx.Context) {
 }
 
 func GetDefaultPolicy(ctx *ctx.Context) ([]SamplingPolicy, error) {
-	var agentCollectorConfig *AgentCollectorConfig
-	err := models.DB(ctx).Where("config_type = ?", ActiveDefaultDynamicConfig).Find(&agentCollectorConfig).Error
+	var agentCollectorConfig AgentCollectorConfig
+	err := models.DB(ctx).Where("config_type = ?", ActiveDefaultDynamicConfig).Order("id DESC").Limit(1).Find(&agentCollectorConfig).Error
 	if err != nil {
 		return nil, err
+	}
+	if agentCollectorConfig.Id == 0 || strings.TrimSpace(agentCollectorConfig.ConfigContent) == "" {
+		return []SamplingPolicy{}, nil
 	}
 	policies, err := JSONToPolicies(agentCollectorConfig.ConfigContent)
 	if err != nil {
@@ -414,9 +417,12 @@ func GetSamplingPolicyDraft(ctx *ctx.Context, scope, namespace, targetId string)
 		activeConfig = draftConfig
 	}
 
-	policies, err := JSONToPolicies(activeConfig.ConfigContent)
-	if err != nil {
-		return nil, err
+	policies := make([]SamplingPolicy, 0)
+	if activeConfig != nil {
+		policies, err = JSONToPolicies(activeConfig.ConfigContent)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	policies = append(policies, defaultPolicy...)
@@ -514,9 +520,7 @@ func publishDefaultSamplingPolicy(ctx *ctx.Context, configJson, namespace, scope
 	if err != nil {
 		return err
 	}
-	// 配置更新
-	err = models.DB(ctx).Model(&AgentCollectorConfig{}).Where("config_type = ?", ActiveDefaultDynamicConfig).Update("config_content", jsonConfig).Error
-	if err != nil {
+	if err = upsertDefaultSamplingPolicy(ctx, jsonConfig, namespace); err != nil {
 		return err
 	}
 	// 更新所有已有服务采样策略配置
@@ -525,20 +529,7 @@ func publishDefaultSamplingPolicy(ctx *ctx.Context, configJson, namespace, scope
 		return err
 	}
 	for _, config := range agentConfigs {
-		svcPolicies, err := JSONToPolicies(config.ConfigContent)
-		if err != nil {
-			return err
-		}
-		activePolices := make([]SamplingPolicy, 0)
-		for _, policy := range svcPolicies {
-			if policy.GetStatus() == PolicyActive {
-				activePolices = append(activePolices, policy)
-			}
-		}
-
-		activePolices = append(activePolices, defaultPolicies...)
-		err = updateDynamicConfig(ctx, activePolices, config.Modifier, config.ServiceName, config.Namespace)
-		if err != nil {
+		if err = refreshServiceWithDefaultPolicies(ctx, config, defaultPolicies); err != nil {
 			return err
 		}
 	}
@@ -550,6 +541,40 @@ func publishDefaultSamplingPolicy(ctx *ctx.Context, configJson, namespace, scope
 
 	UpdateAgentCollectorDefaultConfig(defaultYaml, redisStore.StaticDefaultConfig)
 	return nil
+}
+
+func upsertDefaultSamplingPolicy(ctx *ctx.Context, jsonConfig, namespace string) error {
+	var existing AgentCollectorConfig
+	if err := models.DB(ctx).Where("config_type = ?", ActiveDefaultDynamicConfig).Order("id DESC").Limit(1).Find(&existing).Error; err != nil {
+		return err
+	}
+	if existing.Id == 0 {
+		return models.Insert(ctx, &AgentCollectorConfig{
+			ServiceName:   "default",
+			ConfigContent: jsonConfig,
+			ConfigType:    ActiveDefaultDynamicConfig,
+			Version:       1,
+			Namespace:     namespace,
+			ReloadUpdate:  false,
+			Modifier:      "root",
+		})
+	}
+	return models.DB(ctx).Model(&AgentCollectorConfig{}).Where("id = ?", existing.Id).Update("config_content", jsonConfig).Error
+}
+
+func refreshServiceWithDefaultPolicies(ctx *ctx.Context, config *AgentCollectorConfig, defaultPolicies []SamplingPolicy) error {
+	svcPolicies, err := JSONToPolicies(config.ConfigContent)
+	if err != nil {
+		return err
+	}
+	activePolices := make([]SamplingPolicy, 0, len(svcPolicies)+len(defaultPolicies))
+	for _, policy := range svcPolicies {
+		if policy.GetStatus() == PolicyActive {
+			activePolices = append(activePolices, policy)
+		}
+	}
+	activePolices = append(activePolices, defaultPolicies...)
+	return updateDynamicConfig(ctx, activePolices, config.Modifier, config.ServiceName, config.Namespace)
 }
 
 // 更新实际collector配置

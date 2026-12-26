@@ -26,6 +26,7 @@ public class NightingaleClient {
         UriComponentsBuilder builder = UriComponentsBuilder.fromPath("/api/n9e/openApi/metric-group/list")
                 .queryParam("targetId", targetId)
                 .queryParam("source", source)
+                .queryParam("pageNo", current)
                 .queryParam("current", current)
                 .queryParam("pageSize", pageSize);
         if (category != null && !category.trim().isEmpty()) {

@@ -14,11 +14,54 @@ spec:
         {{- include "omnitracing.labels" . | nindent 8 }}
     spec:
       enableServiceLinks: false
+      {{- if .Values.javaAgent.enabled }}
+      initContainers:
+        - name: copy-otel-javaagent
+          image: {{ .Values.javaAgent.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          command: ["cp", "/agent/opentelemetry-javaagent.jar", "/otel-agent/opentelemetry-javaagent.jar"]
+          volumeMounts:
+            - name: otel-agent
+              mountPath: /otel-agent
+      volumes:
+        - name: otel-agent
+          emptyDir: {}
+      {{- end }}
       containers:
         - name: observe-data-server
           image: {{ .Values.apps.observeDataServer.image }}
           imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          {{- if .Values.javaAgent.enabled }}
+          volumeMounts:
+            - name: otel-agent
+              mountPath: /otel-agent
+              readOnly: true
+          {{- end }}
           env:
+            {{- if .Values.javaAgent.enabled }}
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - name: POD_IP
+              valueFrom: { fieldRef: { fieldPath: status.podIP } }
+            - name: JAVA_TOOL_OPTIONS
+              value: "-javaagent:/otel-agent/opentelemetry-javaagent.jar"
+            - name: OTEL_SERVICE_NAME
+              value: observe-data-server
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: "service.namespace={{ .Values.javaAgent.namespace }},deployment.environment={{ .Values.javaAgent.namespace }},service.instance.id=$(POD_IP),k8s.pod.name=$(POD_NAME)"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: {{ .Values.javaAgent.otlpEndpoint | quote }}
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: grpc
+            - name: OTEL_METRICS_EXPORTER
+              value: otlp
+            - name: OTEL_LOGS_EXPORTER
+              value: otlp
+            - name: OTEL_TRACES_EXPORTER
+              value: otlp
+            - name: OTEL_METRIC_EXPORT_INTERVAL
+              value: "15000"
+            {{- end }}
             - name: JAVA_OPTS
               value: {{ .Values.apps.observeDataServer.javaOpts | quote }}
             - name: SPRING_MAIN_ALLOW_CIRCULAR_REFERENCES
@@ -43,6 +86,8 @@ spec:
               value: http://victoria-logs:9428/select/logsql
             - name: ELASTICSEARCH_URL
               value: http://elasticsearch:9200
+            - name: ELASTICSEARCH_TRACE_INDEX
+              value: {{ .Values.apps.observeDataServer.esTraceIndex | default "jaeger-span-read" | quote }}
             - name: NEBULA_ENABLED
               value: "true"
             - name: NEBULA_HOST
@@ -93,11 +138,54 @@ spec:
         {{- include "omnitracing.labels" . | nindent 8 }}
     spec:
       enableServiceLinks: false
+      {{- if .Values.javaAgent.enabled }}
+      initContainers:
+        - name: copy-otel-javaagent
+          image: {{ .Values.javaAgent.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          command: ["cp", "/agent/opentelemetry-javaagent.jar", "/otel-agent/opentelemetry-javaagent.jar"]
+          volumeMounts:
+            - name: otel-agent
+              mountPath: /otel-agent
+      volumes:
+        - name: otel-agent
+          emptyDir: {}
+      {{- end }}
       containers:
         - name: data-api-server
           image: {{ .Values.apps.dataApiServer.image }}
           imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          {{- if .Values.javaAgent.enabled }}
+          volumeMounts:
+            - name: otel-agent
+              mountPath: /otel-agent
+              readOnly: true
+          {{- end }}
           env:
+            {{- if .Values.javaAgent.enabled }}
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - name: POD_IP
+              valueFrom: { fieldRef: { fieldPath: status.podIP } }
+            - name: JAVA_TOOL_OPTIONS
+              value: "-javaagent:/otel-agent/opentelemetry-javaagent.jar"
+            - name: OTEL_SERVICE_NAME
+              value: data-api-server
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: "service.namespace={{ .Values.javaAgent.namespace }},deployment.environment={{ .Values.javaAgent.namespace }},service.instance.id=$(POD_IP),k8s.pod.name=$(POD_NAME)"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: {{ .Values.javaAgent.otlpEndpoint | quote }}
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: grpc
+            - name: OTEL_METRICS_EXPORTER
+              value: otlp
+            - name: OTEL_LOGS_EXPORTER
+              value: otlp
+            - name: OTEL_TRACES_EXPORTER
+              value: otlp
+            - name: OTEL_METRIC_EXPORT_INTERVAL
+              value: "15000"
+            {{- end }}
             - name: JAVA_OPTS
               value: {{ .Values.apps.dataApiServer.javaOpts | quote }}
             - name: OBSERVE_DATA_SERVER_URL
@@ -106,6 +194,10 @@ spec:
               value: http://alerthub:8080
             - name: UI_CONSOLE_URL
               value: http://ui-console:17000
+            - name: UI_CONSOLE_OPENAPI_TOKEN
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: jwt-signing-key } }
+            - name: SPRING_APPLICATION_JSON
+              value: '{"app":{"datasource":{"metric":{"nightingale":{"headers":{"X-OpenApi-Token":"$(UI_CONSOLE_OPENAPI_TOKEN)","X-Project-Id":"1"}}}}}}'
           ports:
             - containerPort: 8080
               name: http
@@ -171,6 +263,14 @@ spec:
               value: elasticsearch
             - name: ES_PORT
               value: "9200"
+            - name: ALERTHUB_ES_SYNC_MODE
+              value: {{ .Values.apps.alerthub.esSyncMode | quote }}
+            - name: ES_INCIDENT_INDEX
+              value: {{ .Values.apps.alerthub.esIncidentIndex | quote }}
+            - name: ES_EVENT_INDEX
+              value: {{ .Values.apps.alerthub.esEventIndex | quote }}
+            - name: VICTORIA_METRICS_URL
+              value: http://victoria-metrics:8428
             - name: OBSERVATION_AI_URL
               value: http://observation-ai:8080
             - name: DATA_COLLECTOR_URL
@@ -294,13 +394,19 @@ spec:
             - name: REDIS_ADDRESS
               value: redis://redis:6379
             - name: DIAGNOSIS_AGENT_PROVIDER
-              value: openai
+              value: {{ .Values.apps.observationAi.agentProvider | default "davis" | quote }}
             - name: DIAGNOSIS_AGENT_ENDPOINT
-              value: {{ .Values.secrets.openaiEndpoint | quote }}
+              value: {{ .Values.apps.observationAi.agentEndpoint | default .Values.secrets.openaiEndpoint | default "http://davis-agent:8090" | quote }}
             - name: DIAGNOSIS_AGENT_MODEL
-              value: {{ .Values.secrets.openaiModel | quote }}
+              value: {{ .Values.secrets.deepseekModel | default .Values.secrets.openaiModel | quote }}
             - name: DIAGNOSIS_AGENT_TOKEN
               valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: openai-token } }
+            - name: DIAGNOSIS_WORKFLOW_ENABLED
+              value: {{ .Values.apps.observationAi.workflowEnabled | default true | quote }}
+            - name: DIAGNOSIS_WORKFLOW_PROVIDER
+              value: {{ .Values.apps.observationAi.workflowProvider | default "davis" | quote }}
+            - name: DIAGNOSIS_WORKFLOW_ENDPOINT
+              value: {{ .Values.apps.observationAi.workflowEndpoint | default "http://davis-agent:8090" | quote }}
           ports:
             - containerPort: 8080
               name: http

@@ -101,22 +101,22 @@ public class ChatAsyncService {
         AiMessageRecord latest = messageRecordService.queryLastestMessage(sessionId);
         if (latest == null || StringUtils.isBlank(latest.getExt())) {
             //之前没有对话记录，新建conversation
-            return new ConversationIdentity(UUID.randomUUID().toString(), StringUtils.EMPTY);
+            return new ConversationIdentity(UUID.randomUUID().toString(), StringUtils.EMPTY, true);
         }
 
         AiMessageRecordExtDTO ext = JsonUtils.toObject(latest.getExt(), AiMessageRecordExtDTO.class);
         DiagnosisConversationPO conv = diagnosisConversationService.getLatestConversation(ext.getAiConversationId());
         if (conv == null) {
             //异常数据，不影响主流程
-            return new ConversationIdentity(UUID.randomUUID().toString(), StringUtils.EMPTY);
+            return new ConversationIdentity(UUID.randomUUID().toString(), StringUtils.EMPTY, true);
         }
 
         if (ConversationType.PERSONAL.getCode().equals(conv.getConversationType())) {
-            return new ConversationIdentity(conv.getAiConversationId(), StringUtils.EMPTY);
+            return new ConversationIdentity(conv.getAiConversationId(), StringUtils.EMPTY, false);
         }
 
         // 团队账号：生成新 aiConversationId，上次内容作为背景知识
-        return new ConversationIdentity(UUID.randomUUID().toString(), promptBuilder.buildBackgroundKnowledgePrompt(latest.getContent()));
+        return new ConversationIdentity(UUID.randomUUID().toString(), promptBuilder.buildBackgroundKnowledgePrompt(latest.getContent()), true);
     }
 
     /**
@@ -154,7 +154,7 @@ public class ChatAsyncService {
      * 处理普通对话：获取并发许可后创建新对话。
      */
     private void handleNormalChat(ChatRequestVO request, ConversationIdentity identity) {
-        this.createNewChat(identity.aiConversationId, request, identity.backgroundKnowledge);
+        this.createNewChat(identity.aiConversationId, request, identity.backgroundKnowledge, identity.newSession);
     }
 
     /**
@@ -260,9 +260,12 @@ public class ChatAsyncService {
      * @param aiConversationId
      * @param request
      */
-    private void createNewChat(String aiConversationId, ChatRequestVO request, String backgroundKnowledge) {
+    private void createNewChat(String aiConversationId, ChatRequestVO request, String backgroundKnowledge, boolean newSession) {
         ChatExtra chatExtra = new ChatExtra();
         chatExtra.setBackgroundKnowledge(backgroundKnowledge);
+        if (request.getExt() != null && request.getExt().getPageContext() != null) {
+            chatExtra.setPageContext(request.getExt().getPageContext());
+        }
         ConversationContext ctx = ConversationContext.builder()
                 .conversationId(aiConversationId)
                 .agentId(config.getUserChatAgentId())
@@ -270,7 +273,7 @@ public class ChatAsyncService {
                 .chatUser(request.getSender())
                 //注入上下文信息
                 .chatExtra(chatExtra)
-                .newSession(true)
+                .newSession(newSession)
                 .build();
         AgentStreamHandler userChatAgentStreamHandler = agentStreamHandlerFactory.createUserChatAgentStreamHandler(ctx,
                 request.getSessionId());
@@ -326,10 +329,12 @@ public class ChatAsyncService {
     private static final class ConversationIdentity {
         final String aiConversationId;
         final String backgroundKnowledge;
+        final boolean newSession;
 
-        ConversationIdentity(String aiConversationId, String backgroundKnowledge) {
+        ConversationIdentity(String aiConversationId, String backgroundKnowledge, boolean newSession) {
             this.aiConversationId = aiConversationId;
             this.backgroundKnowledge = backgroundKnowledge;
+            this.newSession = newSession;
         }
     }
 

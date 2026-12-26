@@ -112,11 +112,18 @@ public class IncidentService extends ServiceImpl<HisIncidentMapper, HisIncidentP
     @Autowired
     private io.omnitracing.alerthub.client.ai.ObservationAiClient observationAiClient;
 
+    @Autowired
+    private AlertHubAsyncEsSyncService alertHubAsyncEsSyncService;
+
     public IncidentService() {
     }
 
     public boolean updateIncident(HisIncidentPO entity) {
-        return incidentMapper.updateById(entity) > 0;
+        boolean updated = incidentMapper.updateById(entity) > 0;
+        if (updated) {
+            alertHubAsyncEsSyncService.syncIncidentByIdAsync(entity.getId());
+        }
+        return updated;
     }
 
     public HisIncidentPO getByIncidentId(String iid) {
@@ -166,6 +173,9 @@ public class IncidentService extends ServiceImpl<HisIncidentMapper, HisIncidentP
             hisIncidentRespondersPOS.add(hisIncidentRespondersPO);
         }
         incidentRespondersService.saveBatch(hisIncidentRespondersPOS);
+        if (!hisIncidentRespondersPOS.isEmpty()) {
+            alertHubAsyncEsSyncService.syncIncidentByIncidentIdAsync(incidentId);
+        }
     }
 
     public BasePageData<IncidentInfoVO> searchIncidents(IncidentPageSearchRequest pageRequest) {
@@ -308,11 +318,7 @@ public class IncidentService extends ServiceImpl<HisIncidentMapper, HisIncidentP
         return hisIncidentPOS.stream().map(this::convertToIncidentVO).collect(Collectors.toList());
     }
 
-    /**
-     * 认领故障, 支持批量
-     */
-    @Transactional(rollbackFor = Exception.class)
-    public void ack(String[] ids, String uid) throws BizException {
+    private static void validateIncidentIds(String[] ids, String uid) throws BizException {
         if (ids == null || ids.length == 0) {
             throw new BizException(ErrorCode.INVALID_API_PARAMETER, "incidentIds should not be null or empty");
         }
@@ -322,6 +328,14 @@ public class IncidentService extends ServiceImpl<HisIncidentMapper, HisIncidentP
         if (StringUtils.isBlank(uid)) {
             throw new BizException(ErrorCode.INVALID_API_PARAMETER, "invalid user " + uid);
         }
+    }
+
+    /**
+     * 认领故障, 支持批量
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void ack(String[] ids, String uid) throws BizException {
+        validateIncidentIds(ids, uid);
 
         // 存在且未关闭的故障
         List<HisIncidentPO> incList = incidentMapper.selectList(new LambdaQueryWrapper<HisIncidentPO>()
@@ -379,6 +393,7 @@ public class IncidentService extends ServiceImpl<HisIncidentMapper, HisIncidentP
 
         saveOrUpdateBatch(saveOrUpdateIncList);
         incidentRespondersService.saveOrUpdateBatch(saveOrUpdateResponderList);
+        alertHubAsyncEsSyncService.syncIncidentsByIncidentIdsAsync(Arrays.asList(ids));
 
         for (HisIncidentRespondersPO resp : saveOrUpdateResponderList) {
             try {
@@ -392,15 +407,7 @@ public class IncidentService extends ServiceImpl<HisIncidentMapper, HisIncidentP
 
     @Transactional(rollbackFor = Exception.class)
     public void close(String[] ids, String uid, String opType) throws BizException {
-        if (ids == null || ids.length == 0) {
-            throw new BizException(ErrorCode.INVALID_API_PARAMETER, "incidentIds should not be null or empty");
-        }
-        if (ids.length > 20) {
-            throw new BizException(ErrorCode.INVALID_API_PARAMETER, "incidentIds should not be more than 20");
-        }
-        if (StringUtils.isBlank(uid)) {
-            throw new BizException(ErrorCode.INVALID_API_PARAMETER, "invalid user " + uid);
-        }
+        validateIncidentIds(ids, uid);
         log.info("关闭故障人:{},故障id:{}", uid, JSON.toJSONString(ids));
         List<HisIncidentPO> incList = incidentMapper.selectList(new LambdaQueryWrapper<HisIncidentPO>()
                 .in(HisIncidentPO::getIncidentId, ids)
@@ -440,6 +447,7 @@ public class IncidentService extends ServiceImpl<HisIncidentMapper, HisIncidentP
                 incidentRespondersService.update(updateParam,updateWrapper);
             }
         }
+        alertHubAsyncEsSyncService.syncIncidentsByIncidentIdsAsync(iids);
 
         updateLst.forEach(inc -> {
             try {
@@ -644,6 +652,7 @@ public class IncidentService extends ServiceImpl<HisIncidentMapper, HisIncidentP
 
         int effectsRows = incidentMapper.insert(po);
         if (effectsRows > 0) {
+            alertHubAsyncEsSyncService.syncIncidentByIncidentIdAsync(po.getIncidentId());
             cacheManager.storeIncident(incident);
             //触发新故障事件发布
             eventBus.publishEvent(IncidentTriggeredEvent.toIncidentEvent(incident));
@@ -667,6 +676,7 @@ public class IncidentService extends ServiceImpl<HisIncidentMapper, HisIncidentP
         int effectRows = incidentMapper.updateById(entity);
         try {
             if (effectRows > 0) {
+                alertHubAsyncEsSyncService.syncIncidentByIncidentIdAsync(iid);
                 ActiveIncident incident = cacheManager.getIncidentCacheInfo(entity.getGroupId(), iid);
                 if (incident != null) {
                     cacheManager.removeIncident(incident);
@@ -754,6 +764,7 @@ public class IncidentService extends ServiceImpl<HisIncidentMapper, HisIncidentP
 
         int effectRows = incidentMapper.updateById(entity);
         if (effectRows > 0) {
+            alertHubAsyncEsSyncService.syncIncidentByIncidentIdAsync(iid);
             // update cache
             incident.setAlertCnt(entity.getAlertCnt());
             incident.setLastTime(entity.getLastTime());
@@ -875,6 +886,7 @@ public class IncidentService extends ServiceImpl<HisIncidentMapper, HisIncidentP
         incList.forEach(inc -> inc.setSnoozedBefore(snoozedBefore));
 
         this.saveOrUpdateBatch(incList);
+        alertHubAsyncEsSyncService.syncIncidentsByIncidentIdsAsync(Arrays.asList(iids));
 
         final String uid = UserUtil.getUsername();
         incList.forEach(inc -> {
@@ -936,33 +948,13 @@ public class IncidentService extends ServiceImpl<HisIncidentMapper, HisIncidentP
             }
         }
 
-        public String getIncidentId() {
-            return getString(INCIDENT_ID);
-        }
-
-        public String getHash() {
-            return getString(HASH);
-        }
-
-        public String getTitle() {
-            return getString(TITLE);
-        }
-
-        public String getDescription() {
-            return getString(DESCRIPTION);
-        }
-
-        public String getRootCause() {
-            return getString(ROOT_CAUSE);
-        }
-
-        public String getImpact() {
-            return getString(IMPACT);
-        }
-
-        public String getResolution() {
-            return getString(RESOLUTION);
-        }
+        public String getIncidentId() { return getString(INCIDENT_ID); }
+        public String getHash() { return getString(HASH); }
+        public String getTitle() { return getString(TITLE); }
+        public String getDescription() { return getString(DESCRIPTION); }
+        public String getRootCause() { return getString(ROOT_CAUSE); }
+        public String getImpact() { return getString(IMPACT); }
+        public String getResolution() { return getString(RESOLUTION); }
 
         public String getSeverity() {
             if (properties.get(SEVERITY) == null) {

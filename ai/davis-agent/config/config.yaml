@@ -1,0 +1,26 @@
+server:
+  addr: ":8090"
+  read_header_timeout_seconds: 10
+
+llm:
+  base_url: "https://api.deepseek.com/v1"
+  api_key: ""
+  model: "deepseek-chat"
+  max_llm_calls: 12
+  temperature: 0.2
+
+mcp:
+  endpoint: "http://data-api-server:8080/mcp"
+  api_key: ""
+  timeout_seconds: 30
+  disable_standalone_sse: true
+
+skills:
+  external_dir: ""
+
+redis:
+  address: ""
+  password: ""
+  db: 0
+  session_ttl_hours: 24
+  key_prefix: "davis:adk:session:"

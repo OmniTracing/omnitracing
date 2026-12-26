@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.omnitracing.observation.ai.config.DiagnosisAppConfig;
 import io.netty.resolver.DefaultAddressResolverGroup;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
@@ -32,6 +33,7 @@ import java.util.concurrent.TimeoutException;
  */
 @Slf4j
 @Component
+@ConditionalOnProperty(name = "diagnosis.workflow.provider", havingValue = "dify")
 public class DifyWorkflowClient implements DiagnosisWorkflowClient {
 
     /** Dify 工作流执行路径(挂载在 {@code diagnosis.workflow.endpoint} 之下)。 */

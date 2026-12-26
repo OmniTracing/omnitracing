@@ -24,10 +24,13 @@ spec:
             - "--kafka.consumer.encoding=protobuf"
             - "--kafka.consumer.group-id=jaeger-ingester"
             - "--es.server-urls=http://elasticsearch:9200"
-            - "--es.num-shards=1"
-            - "--es.num-replicas=0"
-            - "--es.version=7"
-            - "--es.create-index-templates=true"
+            - "--es.num-shards={{ .Values.infra.jaeger.es.numShards | default 1 }}"
+            - "--es.num-replicas={{ .Values.infra.jaeger.es.numReplicas | default 0 }}"
+            - "--es.version={{ .Values.infra.jaeger.es.version | default 7 }}"
+            - "--es.create-index-templates={{ .Values.infra.jaeger.es.createIndexTemplates }}"
+            {{- if .Values.infra.jaeger.es.useAliases }}
+            - "--es.use-aliases=true"
+            {{- end }}
           env:
             - name: SPAN_STORAGE_TYPE
               value: elasticsearch
@@ -57,7 +60,10 @@ spec:
           imagePullPolicy: {{ .Values.global.imagePullPolicy }}
           args:
             - "--es.server-urls=http://elasticsearch:9200"
-            - "--es.version=7"
+            - "--es.version={{ .Values.infra.jaeger.es.version | default 7 }}"
+            {{- if .Values.infra.jaeger.es.useAliases }}
+            - "--es.use-aliases=true"
+            {{- end }}
             - "--query.base-path=/jaeger"
           env:
             - name: SPAN_STORAGE_TYPE

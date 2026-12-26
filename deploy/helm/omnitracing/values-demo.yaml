@@ -80,15 +80,15 @@ apps:
       requests: { cpu: "10m", memory: "16Mi" }
       limits: { cpu: "200m", memory: "64Mi" }
   observeDataServer:
-    javaOpts: "-Xms64m -Xmx192m -XX:MaxMetaspaceSize=112m -XX:+UseSerialGC"
+    javaOpts: "-Xms64m -Xmx192m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC"
     resources:
-      requests: { cpu: "50m", memory: "256Mi" }
-      limits: { cpu: "800m", memory: "448Mi" }
+      requests: { cpu: "50m", memory: "288Mi" }
+      limits: { cpu: "800m", memory: "576Mi" }
   dataApiServer:
-    javaOpts: "-Xms64m -Xmx192m -XX:MaxMetaspaceSize=112m -XX:+UseSerialGC"
+    javaOpts: "-Xms64m -Xmx192m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC"
     resources:
-      requests: { cpu: "50m", memory: "256Mi" }
-      limits: { cpu: "800m", memory: "448Mi" }
+      requests: { cpu: "50m", memory: "288Mi" }
+      limits: { cpu: "800m", memory: "576Mi" }
   alerthub:
     javaOpts: "-Xms64m -Xmx192m -XX:MaxMetaspaceSize=128m -XX:+UseSerialGC"
     resources:
@@ -104,3 +104,20 @@ apps:
     resources:
       requests: { cpu: "50m", memory: "256Mi" }
       limits: { cpu: "800m", memory: "448Mi" }
+  davisAgent:
+    resources:
+      requests: { cpu: "20m", memory: "32Mi" }
+      limits: { cpu: "300m", memory: "128Mi" }
+
+topology:
+  mode: lightweight
+  lightweight:
+    resources:
+      requests: { cpu: "20m", memory: "96Mi" }
+      limits: { cpu: "300m", memory: "150Mi" }
+
+javaAgent:
+  enabled: true
+  image: omnitracing/javaagent-poc:1.33.7
+  namespace: demo
+  otlpEndpoint: http://otelcol-omni-agent:4317

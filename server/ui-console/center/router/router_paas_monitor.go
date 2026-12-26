@@ -315,12 +315,6 @@ func (rt *Router) queryTraceData(c *gin.Context) {
 
 	var extQueryParamObj *ExtQueryParam
 	json.Unmarshal([]byte(extQueryParam), &extQueryParamObj)
-	//logger.Infof("查询扩展信息参数:%s", extQueryParamObj)
-
-	if extQueryParamObj.Num > 0 {
-		//logger.Infof("num is:%s", extQueryParamObj.Num)
-	}
-
 	if extQueryParamObj.Sort.SortBy != "" && extQueryParamObj.Sort.SortType != "" {
 		logger.Infof("sortBy is:%s,sortType is:%s", extQueryParamObj.Sort.SortBy, extQueryParamObj.Sort.SortType)
 	}
@@ -344,19 +338,15 @@ func (rt *Router) queryTraceData(c *gin.Context) {
 
 	//从nebula查询拓扑关系
 	jsonObj := nebula.QueryTraceData(requestNodeName, direction, namespace)
-	var nodeList []*nebula_model.NodeModel
-	var edgeList []*nebula_model.EdgeModel
+	nodeList := make([]*nebula_model.NodeModel, 0)
+	edgeList := make([]*nebula_model.EdgeModel, 0)
 
 	var wg sync.WaitGroup
-	//var mu sync.Mutex
-
-	// 创建任务通道
+	var mu sync.Mutex
 	taskCh := make(chan struct {
 		ResultIndex int
 		DataIndex   int
 	}, len(jsonObj.Results))
-
-	// 启动工作协程总数
 	numWorkers := 30
 	for i := 0; i < numWorkers; i++ {
 		go func() {
@@ -367,11 +357,8 @@ func (rt *Router) queryTraceData(c *gin.Context) {
 				}
 			}()
 			for task := range taskCh {
-				// 获取当前时间戳（毫秒级）
 				begin := time.Now().UnixNano() / 1e6
-				resultIndex := task.ResultIndex
-				dataIndex := task.DataIndex
-				data := jsonObj.Results[resultIndex].Data[dataIndex]
+				data := jsonObj.Results[task.ResultIndex].Data[task.DataIndex]
 
 				// 发起调用节点
 				nodeId := data.Row[0].(string)
@@ -430,6 +417,7 @@ func (rt *Router) queryTraceData(c *gin.Context) {
 					calledNodeDetail.DetailJumpUrl = buildDetailJumpUrl(paasNodeDetailJumpUrl, calledNodeName, calledNodeType, namespace, requestNodeName)
 				}
 				calledNodeInfo := nebula_model.NewNodeModel(calledNodeId, *calledNodeDetail)
+				mu.Lock()
 				if !containsID(nodeList, nodeInfo.NodeId) {
 					nodeList = append(nodeList, nodeInfo)
 				}
@@ -437,6 +425,7 @@ func (rt *Router) queryTraceData(c *gin.Context) {
 					nodeList = append(nodeList, calledNodeInfo)
 				}
 				edgeList = append(edgeList, nebula_model.NewEdgeModel(nodeId, calledNodeId, ""))
+				mu.Unlock()
 				end := time.Now().UnixNano() / 1e6
 				logger.Infof("单个链路的查询耗时:%d", end-begin)
 			}

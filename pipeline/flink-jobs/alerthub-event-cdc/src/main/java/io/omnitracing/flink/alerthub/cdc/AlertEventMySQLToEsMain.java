@@ -11,127 +11,99 @@ import org.apache.flink.table.api.bridge.java.StreamTableEnvironment;
 import java.time.ZoneId;
 
 /**
- * @create 2024/4/26 14:38
- * @description 基于flink cdc从MySQL将数据同步到es中
+ * Flink 1.20 MySQL-CDC job syncing {@code hub_his_alert_events} to Elasticsearch.
  */
 @Slf4j
 public class AlertEventMySQLToEsMain {
 
+    public static final String INSERT_INTO_ES =
+            "insert into es_hub_his_alert_events("
+                    + "id, groupId, datasourceId, title, description, alertId, `hash`, status, severity, eventTime, "
+                    + "labels, createBy, createAt, updateBy, updateAt, deleted, datasourceType, startTime) "
+                    + "select id, group_id, datasource_id, title, description, alert_id, `hash`, status, severity, "
+                    + "event_time, jsonToKVs(labels) as labels, create_by, create_at, "
+                    + "update_by, update_at, deleted, datasource_type, event_time "
+                    + "from hub_his_alert_events_source";
+
     public static void main(String[] args) throws Exception {
-        ParameterTool parameterTool = PropConfigUtil.createParameterTool(args);
-        // mysql-connector properties
-        final String host = parameterTool.get("flink.cdc.mysql.host");
-        final int mysqlPort = parameterTool.getInt("flink.cdc.mysql.port", 3363);
-        final String database = parameterTool.get("flink.cdc.mysql.database");
-        final String mysql_user = parameterTool.get("flink.cdc.mysql.user");
-        final String mysql_pwd = parameterTool.get("flink.cdc.mysql.pwd");
-        String mysql_connector_server_id = parameterTool.get("flink.cdc.mysql.server_id");
-        String tableName = parameterTool.get("flink.cdc.mysql.table");
-        String esHost = parameterTool.get("flink.cdc.es.host");
-        String esUser = parameterTool.get("flink.cdc.es.user");
-        String esPwd = parameterTool.get("flink.cdc.es.pwd");
-        String esIndex = parameterTool.get("flink.cdc.es.index");
-        int checkPointTime = parameterTool.getInt("flink.cdc.checkpoint.time",3000);
+        ParameterTool params = PropConfigUtil.createParameterTool(args);
+        int checkPointTime = params.getInt("flink.cdc.checkpoint.time", 3000);
+        String timezone = params.get("flink.cdc.mysql.timezone", "UTC");
+
         StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
-        env.getConfig().setGlobalJobParameters(parameterTool);
-        StreamTableEnvironment tEnv = StreamTableEnvironment.create(env, EnvironmentSettings.newInstance().inStreamingMode().build());
-        tEnv.createTemporarySystemFunction("jsonToKVs", JsonToKeyValuesFunction.class);
-        tEnv.getConfig().setLocalTimeZone(ZoneId.of("Asia/Shanghai"));
+        env.getConfig().setGlobalJobParameters(params);
         env.enableCheckpointing(checkPointTime);
 
-        String sourceTableSql = buildMySQLSourceTableSQL(host, mysqlPort, database, tableName, mysql_user, mysql_pwd, mysql_connector_server_id);
-        String sinkTableSql = buildEsSinkSQL(esHost, esIndex, esUser, esPwd);
+        StreamTableEnvironment tEnv = StreamTableEnvironment.create(
+                env, EnvironmentSettings.newInstance().inStreamingMode().build());
+        tEnv.createTemporarySystemFunction("jsonToKVs", JsonToKeyValuesFunction.class);
+        tEnv.getConfig().setLocalTimeZone(ZoneId.of(timezone));
 
-        log.info("sourceTableSql: {}", sourceTableSql);
-        log.info("sinkTableSql: {}", sinkTableSql);
-        log.info("insert sql: {}", INSERT_INTO_ES);
+        String sourceTableSql = buildMySQLSourceTableSQL(params, timezone);
+        String sinkTableSql = buildEsSinkSQL(params);
+        log.info("Creating CDC source and ES sink tables (index={})",
+                get(params, "flink.cdc.es.index", "es.index", "alerthub-event"));
 
         tEnv.executeSql(sourceTableSql);
         tEnv.executeSql(sinkTableSql);
         tEnv.executeSql(INSERT_INTO_ES);
-        env.executeAsync("mysql-to-es");
     }
 
-    public final static String INSERT_INTO_ES =
-            "insert into es_hub_his_alert_events(" +
-                    "id, groupId, datasourceId, title, description, alertId, hash, status, severity, eventTime, labels, createBy, createAt, " +
-                    "updateBy,updateAt, deleted, datasourceType, startTime )" +
-                    " select id, group_id, datasource_id, title, description, alert_id, hash, status, severity, event_time,  jsonToKVs(labels) as labels, create_by, create_at, " +
-                    "update_by,update_at, deleted, datasource_type, start_time " +
-                    " from hub_his_alert_events_source ";
+    private static String buildEsSinkSQL(ParameterTool params) {
+        String esHost = get(params, "flink.cdc.es.host", "es.hosts", "http://elasticsearch:9200");
+        String esUser = get(params, "flink.cdc.es.user", "es.username", "");
+        String esPwd = get(params, "flink.cdc.es.pwd", "es.password", "");
+        String esIndex = get(params, "flink.cdc.es.index", "es.index", "alerthub-event");
 
-    private static String buildEsSinkSQL(String esHost, String esIndex, String esUser, String esPwd) {
-        String createEsSQL = String.format("CREATE TABLE es_hub_his_alert_events (" +
-                "id BIGINT, " +
-                "groupId BIGINT, " +
-                "datasourceId BIGINT, " +
-                "title STRING, " +
-                "description STRING, " +
-                "alertId STRING, " +
-                "hash STRING, " +
-                "status TINYINT, " +
-                "severity TINYINT, " +
-                "eventTime BIGINT, " +
-                "labels ARRAY<ROW<key STRING, val STRING, labelType STRING>>, " +
-                "createBy STRING, " +
-                "createAt TIMESTAMP, " +
-                "updateBy STRING, " +
-                "updateAt TIMESTAMP, " +
-                "deleted STRING, " +
-                "datasourceType STRING, " +
-                "startTime BIGINT, " +
-                "PRIMARY KEY (id) NOT ENFORCED" +
-                ") WITH (" +
-                "    'connector' = 'elasticsearch-7', " +
-                "    'hosts' = '%s'," +
-                "    'index' = '%s'," +
-                "    'username' = '%s'," +
-                "    'password' = '%s'" +
-                ")", esHost, esIndex, esUser, esPwd);
-        System.out.println(createEsSQL);
-        return createEsSQL;
-    }
-
-
-    private static String buildMySQLSourceTableSQL(String hostName, int port, String database, String mysqlTable, String mysqlUser, String mysqlPwd, String mysqlServerId) {
-        String createMySQL = String.format(
-                "CREATE TABLE hub_his_alert_events_source ( "
-                        + "id BIGINT PRIMARY KEY, "
-                        + "group_id BIGINT , "
-                        + "datasource_id BIGINT , "
-                        + "title STRING, "
-                        + "description STRING , "
-                        + "alert_id STRING , "
-                        + "hash STRING, "
-                        + "status TINYINT , "
-                        + "severity TINYINT , "
-                        + "event_time BIGINT ,"
-                        + "labels STRING ,"
-                        + "create_by STRING,"
-                        + "create_at TIMESTAMP ,"
-                        + "update_by STRING,"
-                        + "update_at TIMESTAMP ,"
-                        + "deleted STRING ,"
-                        + "datasource_type STRING ,"
-                        + "start_time BIGINT  "
+        String authOptions = "";
+        if (!esUser.isBlank()) {
+            authOptions = String.format(", 'username' = '%s', 'password' = '%s'", esUser, esPwd);
+        }
+        return String.format(
+                "CREATE TABLE es_hub_his_alert_events ("
+                        + "id BIGINT, groupId BIGINT, datasourceId BIGINT, title STRING, description STRING, "
+                        + "alertId STRING, `hash` STRING, status TINYINT, severity TINYINT, eventTime BIGINT, "
+                        + "labels ARRAY<ROW<`key` STRING, val STRING, labelType STRING>>, "
+                        + "createBy STRING, createAt TIMESTAMP, updateBy STRING, updateAt TIMESTAMP, "
+                        + "deleted STRING, datasourceType STRING, startTime BIGINT, "
+                        + "PRIMARY KEY (id) NOT ENFORCED"
                         + ") WITH ("
-                        +
-                        // 设置MySQL参数
-                        // 更多参数可以参考官方文档：https://nightlies.apache.org/flink/flink-docs-release-1.15/zh/docs/connectors/table/jdbc/
-                        "'connector' = 'mysql-cdc', " +
-                        "'hostname' = '%s', " +
-                        "'port' = '%s', " +
-                        "'username' = '%s', " +
-                        "'password' = '%s', " +
-                        "'database-name' = '%s', " +
-                        "'table-name' = '%s', " +
-                        "'server-id' = '%s', " +
-                        "'scan.startup.mode' = 'latest-offset', " +
-                        "'debezium.skipped.operations' = 'd'," +
-                        "'debezium.snapshot.locking.mode' = 'none' "
-                        + ")",
-                hostName, port, mysqlUser, mysqlPwd, database, mysqlTable, mysqlServerId);
-        System.out.println(createMySQL);
-        return createMySQL;
+                        + "'connector' = 'elasticsearch-7', 'hosts' = '%s', 'index' = '%s'%s)",
+                esHost, esIndex, authOptions);
+    }
+
+    private static String buildMySQLSourceTableSQL(ParameterTool params, String timezone) {
+        String host = get(params, "flink.cdc.mysql.host", "mysql.hostname", "mysql");
+        int port = Integer.parseInt(get(params, "flink.cdc.mysql.port", "mysql.port", "3306"));
+        String database = get(params, "flink.cdc.mysql.database", "mysql.database", "omnitracing");
+        String user = get(params, "flink.cdc.mysql.user", "mysql.username", "omnitracing");
+        String pwd = get(params, "flink.cdc.mysql.pwd", "mysql.password", "");
+        String table = params.get("flink.cdc.mysql.table", "hub_his_alert_events");
+        String serverId = params.get("flink.cdc.mysql.server_id", "5401-5404");
+        String startupMode = params.get("flink.cdc.mysql.startup.mode", "latest-offset");
+
+        return String.format(
+                "CREATE TABLE hub_his_alert_events_source ("
+                        + "id BIGINT, group_id BIGINT, datasource_id BIGINT, title STRING, "
+                        + "description STRING, alert_id STRING, `hash` STRING, status TINYINT, severity TINYINT, "
+                        + "event_time BIGINT, labels STRING, create_by STRING, create_at TIMESTAMP, "
+                        + "update_by STRING, update_at TIMESTAMP, deleted STRING, datasource_type STRING, "
+                        + "PRIMARY KEY (id) NOT ENFORCED"
+                        + ") WITH ("
+                        + "'connector' = 'mysql-cdc', 'hostname' = '%s', 'port' = '%d', 'username' = '%s', "
+                        + "'password' = '%s', 'database-name' = '%s', 'table-name' = '%s', 'server-id' = '%s', "
+                        + "'server-time-zone' = '%s', 'scan.startup.mode' = '%s', "
+                        + "'jdbc.properties.tinyInt1isBit' = 'false', "
+                        + "'debezium.skipped.operations' = 'd', 'debezium.snapshot.locking.mode' = 'none')",
+                host, port, user, pwd, database, table, serverId, timezone, startupMode);
+    }
+
+    private static String get(ParameterTool params, String primaryKey, String fallbackKey, String defaultVal) {
+        String value = params.get(primaryKey);
+        if (value != null && !value.isBlank()) {
+            return value;
+        }
+        value = params.get(fallbackKey);
+        return value != null && !value.isBlank() ? value : defaultVal;
     }
 }

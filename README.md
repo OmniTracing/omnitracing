@@ -23,8 +23,9 @@ Rancher Desktop Kubernetes (`22/22` pods Running, `< 6 GiB` RAM on the `demo` pr
 | Observe data server | `server/observe-data-server` | Spring Boot 2.7.18, Java 17 | migrated, verified live |
 | Alert hub | `server/alerthub` | Spring Boot 2.7.18, Java 17 | migrated, verified live |
 | Data collector | `server/data-collector` | Spring Boot 2.7.18, Java 17 | migrated, verified live |
-| AI diagnosis | `server/observation-ai` | Spring Boot 2.7.18, Java 17 | migrated, verified live |
-| Web console | `web/console` | React, TypeScript, Vite | migrated, verified live |
+| AI diagnosis control plane | `server/observation-ai` | Spring Boot 2.7.18, Java 17 | migrated, verified live |
+| Davis SRE agent | `ai/davis-agent` | Go, Google ADK v2, MCP + Skills | implemented, verified |
+| Web console | `web/console` | React, TypeScript, Vite, shadcn/ui | migrated, verified live |
 | Stream jobs | `pipeline/flink-jobs` | Apache Flink 1.20.1, Java 17 | migrated, compile-verified |
 | OTel components | `collector/` | OTel Collector v0.135.0 (OCB) | migrated, verified live |
 
@@ -44,7 +45,8 @@ Rancher Desktop Kubernetes (`22/22` pods Running, `< 6 GiB` RAM on the `demo` pr
   VictoriaLogs (logs, including `POST /v2/api_server/log/queryLogs`), Elasticsearch (traces,
   including `POST /v1/api_server/trace/query_llm_conversation_ids`), and NebulaGraph (topology).
 - **`server/alerthub`** — alert aggregation, de-duplication, incidents, and dispatch (CMDB removed).
-- **`server/observation-ai`** — AI-assisted diagnosis backend service with pluggable OpenAI-compatible SSE client (`ai/` is reserved for future AI Agents).
+- **`server/observation-ai`** — AI diagnosis control plane (incident deduplication, trigger rules, GCRA rate limiting, session persistence, and AG-UI SSE relay).
+- **`ai/davis-agent`** — cloud-native observability SRE agent built with Google ADK Go (`google.golang.org/adk/v2`), progressive-disclosure SRE Skills (`skills/`), semantic metric metadata grounding, Redis session store, and `data-api-server` Streamable HTTP MCP (`/mcp`), defaulting to DeepSeek (`deepseek-chat`).
 
 ### Data plane
 
@@ -92,6 +94,7 @@ Per-service local builds:
 # Go services
 cd server/coordinator && GOWORK=off go build -buildvcs=false ./cmd/coordinator
 cd server/ui-console  && GOWORK=off go build ./cmd/center/main.go
+cd ai/davis-agent     && GOWORK=off go test -race ./... && GOWORK=off go build -buildvcs=false ./cmd/davis-agent ./cmd/davis-cli
 
 # OTel components — one build per module
 cd collector/processor/spancountprocessor            && GOWORK=off go test ./...

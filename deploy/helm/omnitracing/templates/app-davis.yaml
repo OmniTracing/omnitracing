@@ -1,0 +1,62 @@
+{{- if .Values.apps.davisAgent.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: davis-agent
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.apps.davisAgent.replicas }}
+  selector: { matchLabels: { app: davis-agent } }
+  template:
+    metadata:
+      labels:
+        app: davis-agent
+        {{- include "omnitracing.labels" . | nindent 8 }}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: davis-agent
+          image: {{ .Values.apps.davisAgent.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          env:
+            - name: DAVIS_HTTP_ADDR
+              value: ":8090"
+            - name: DAVIS_MCP_ENDPOINT
+              value: "http://data-api-server:8080/mcp"
+            - name: DAVIS_REDIS_ADDRESS
+              value: "redis://redis:6379"
+            - name: DAVIS_LLM_BASE_URL
+              value: {{ .Values.secrets.deepseekBaseUrl | default "https://api.deepseek.com/v1" | quote }}
+            - name: DAVIS_LLM_MODEL
+              value: {{ .Values.secrets.deepseekModel | default "deepseek-chat" | quote }}
+            - name: DAVIS_MAX_LLM_CALLS
+              value: {{ .Values.apps.davisAgent.maxLlmCalls | default 12 | quote }}
+            - name: DAVIS_SESSION_TTL_HOURS
+              value: {{ .Values.apps.davisAgent.sessionTtlHours | default 24 | quote }}
+            - name: DEEPSEEK_API_KEY
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: deepseek-api-key } }
+          ports:
+            - containerPort: 8090
+              name: http
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8090 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8090 }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources: {{- toYaml .Values.apps.davisAgent.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: davis-agent
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  selector: { app: davis-agent }
+  ports:
+    - name: http
+      port: 8090
+      targetPort: 8090
+{{- end }}

@@ -33,18 +33,13 @@ export default function Servers() {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(false);
   const fetchData = () => {
-    getN9EServers()
-      .then((res) => {
-        setData(res.dat);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+    getN9EServers().then((res) => setData(res.dat)).finally(() => setLoading(false));
   };
 
   useEffect(() => {
+    document.title = t('title');
     fetchData();
-  }, []);
+  }, [t]);
 
   return (
     <PageLayout

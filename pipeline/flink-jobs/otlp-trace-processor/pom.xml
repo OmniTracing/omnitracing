@@ -110,8 +110,36 @@
                         <configuration>
                             <artifactSet>
                                 <excludes>
+                                    <exclude>org.apache.flink:flink-core</exclude>
+                                    <exclude>org.apache.flink:flink-core-api</exclude>
+                                    <exclude>org.apache.flink:flink-streaming-java</exclude>
+                                    <exclude>org.apache.flink:flink-clients</exclude>
+                                    <exclude>org.apache.flink:flink-runtime</exclude>
+                                    <exclude>org.apache.flink:flink-java</exclude>
+                                    <exclude>org.apache.flink:flink-datastream</exclude>
+                                    <exclude>org.apache.flink:flink-datastream-api</exclude>
+                                    <exclude>org.apache.flink:flink-optimizer</exclude>
+                                    <exclude>org.apache.flink:flink-rpc-core</exclude>
+                                    <exclude>org.apache.flink:flink-rpc-akka-loader</exclude>
+                                    <exclude>org.apache.flink:flink-queryable-state-client-java</exclude>
+                                    <exclude>org.apache.flink:flink-hadoop-fs</exclude>
+                                    <exclude>org.apache.flink:flink-file-sink-common</exclude>
+                                    <exclude>org.apache.flink:flink-metrics-core</exclude>
+                                    <exclude>org.apache.flink:flink-metrics-prometheus</exclude>
+                                    <exclude>org.apache.flink:flink-annotations</exclude>
+                                    <exclude>org.apache.flink:flink-shaded-*</exclude>
+                                    <exclude>org.apache.flink:flink-table-api-java</exclude>
+                                    <exclude>org.apache.flink:flink-table-api-java-bridge</exclude>
+                                    <exclude>org.apache.flink:flink-table-api-bridge-base</exclude>
+                                    <exclude>org.apache.flink:flink-table-common</exclude>
+                                    <exclude>org.apache.flink:flink-table-runtime</exclude>
+                                    <exclude>org.apache.flink:flink-table-planner_2.12</exclude>
+                                    <exclude>org.apache.flink:flink-table-planner-loader</exclude>
+                                    <exclude>org.apache.flink:flink-json</exclude>
+                                    <exclude>org.scala-lang:*</exclude>
                                     <exclude>org.slf4j:*</exclude>
                                     <exclude>log4j:*</exclude>
+                                    <exclude>org.apache.logging.log4j:*</exclude>
                                 </excludes>
                             </artifactSet>
                             <filters>
@@ -128,6 +156,9 @@
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.AppendingTransformer">
                                     <resource>reference.conf</resource>
+                                </transformer>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>io.omnitracing.flink.otlp.trace.processor.OTLPProtocolParseToTraceDataTaskMain</mainClass>
                                 </transformer>
                             </transformers>
                         </configuration>

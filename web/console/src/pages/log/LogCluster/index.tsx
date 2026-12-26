@@ -23,7 +23,7 @@ interface LogClusterProps {
 }
 
 /** 模板详情日志样本强制展示的字段 */
-const CLUSTER_LOG_VISIBLE_FIELDS = ['severity', 'tags.type'];
+const CLUSTER_LOG_VISIBLE_FIELDS = ['severity_text', 'event.name'];
 
 /** 占位符 Popover 内容：点击时调用接口获取字段值分布 */
 const PlaceholderPopoverContent: React.FC<{

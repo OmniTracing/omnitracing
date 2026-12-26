@@ -21,7 +21,7 @@ import AnomalyAnalysis from './components/AnomalyAnalysis';
 import ApiMonitoring from './components/ApiMonitoring';
 import PageVisitMonitoring from './components/PageVisitMonitoring';
 
-const FRONTEND_ERROR_CLUSTER_QUERY = 'tags.type:normal AND severity:(ERROR OR SCRIPT_ERROR OR IMAGE_ERROR OR CSS_ERROR OR MEDIA_ERROR)';
+const FRONTEND_ERROR_CLUSTER_QUERY = 'event.name:exception OR (tags.type:normal AND severity:(ERROR OR SCRIPT_ERROR OR IMAGE_ERROR OR CSS_ERROR OR MEDIA_ERROR))';
 
 const initFilterFc = () => {
   let json: any = getParamsFromUrl();

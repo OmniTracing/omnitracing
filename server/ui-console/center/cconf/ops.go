@@ -147,11 +147,6 @@ ops:
     - "/indicator/custom"
     - "/indicator/system"
 
-- name: resource
-  cname: 资源管理
-  ops:
-    - "/resource/subscription"
-
 - name: recording-rules
   cname: 记录规则管理
   ops:

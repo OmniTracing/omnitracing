@@ -4,7 +4,6 @@ import {
   MenuUnfoldOutlined,
   MenuFoldOutlined,
   NotificationFilled,
-  ExperimentOutlined,
   FundViewOutlined,
   FundProjectionScreenOutlined,
   DeploymentUnitOutlined,
@@ -177,17 +176,6 @@ export const getMenuList = (t) => {
         {
           key: '/indicator/system',
           label: t('系统指标'),
-        },
-      ],
-    },
-    {
-      key: 'resource',
-      icon: <ExperimentOutlined />,
-      label: t('资源管理'),
-      children: [
-        {
-          key: '/resource/subscription',
-          label: t('资源订阅'),
         },
       ],
     },
@@ -410,7 +398,7 @@ const SideMenu = () => {
     }
   }, [menuPaths, location.pathname, selectedKeys]);
 
-  const uncollapsedWidth = i18n.language === 'en_US' ? 'w-[210px]' : 'w-[172px]';
+  const uncollapsedWidth = i18n.language === 'en_US' ? 'w-[188px]' : 'w-[156px]';
 
   return (
     <div
@@ -420,7 +408,7 @@ const SideMenu = () => {
       }}
     >
       <div
-        className={cn('relative flex h-full shrink-0', collapsed ? 'w-[64px]' : '')}
+        className={cn('relative flex h-full shrink-0', collapsed ? 'w-[56px]' : '')}
         onMouseEnter={() => {
           collapsed && setCollapsedHover(true);
         }}
@@ -429,7 +417,7 @@ const SideMenu = () => {
         <div
           className={cn(
             'z-20 flex h-full select-none flex-col justify-between border-0 transition-width',
-            collapsed ? 'w-[64px]' : uncollapsedWidth,
+            collapsed ? 'w-[56px]' : uncollapsedWidth,
             collapsedHover ? `absolute ${uncollapsedWidth} shadow-mf` : '',
           )}
           style={{ background: sideMenuBgColor }}

@@ -128,6 +128,9 @@ public class ApolloApplicationConfig {
     @Value("${alert.hub.event.index.name:}")
     private String alertHubEventIndexName;
 
+    @Value("${alerthub.es.sync.mode:async}")
+    private String esSyncMode;
+
     @Value("${service.error.terms.values:[]}")
     private String serviceErrorTermsValues;
 
@@ -194,7 +197,7 @@ public class ApolloApplicationConfig {
     @Value("${query.http.url.rule:}")
     private String queryHttpUrlRule;
 
-    @Value("${template.notify.script.template:{}}")
+    @Value("${template.notify.script.template:[]}")
     private String notifyScriptTemplate;
 
     @Value("${phone.call.notify.template.id:M1653017184}")

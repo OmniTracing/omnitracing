@@ -30,6 +30,7 @@ JavaAgent 支持通过 **JVM 系统属性 (`-D`)** 或 **操作系统环境变�
 | `otel.instrumentation.common.default-enabled` | `OTEL_INSTRUMENTATION_COMMON_DEFAULT_ENABLED` | `true` | 是否启用内置主流框架自动插桩 |
 | `otel.logs.exporter` | `OTEL_LOGS_EXPORTER` | `otlp` | 日志导出协议（若仅采链路指标可设为 `none`） |
 | `otel.metrics.exporter` | `OTEL_METRICS_EXPORTER` | `otlp` | 运行时指标（JVM/GC/线程池）导出协议 |
+| `otel.resource.attributes` | `OTEL_RESOURCE_ATTRIBUTES` | `service.namespace=prod,service.instance.id=<POD_IP>` | **控制台对齐必填属性**：`service.namespace` 固定枚举（`uat` / `pre` / `grey` / `prod`，Lite 演示为 `demo`），`service.instance.id` 填 Pod IP（`status.podIP`）对齐 APM 实例 IP 筛选 |
 
 ---
 
@@ -48,11 +49,21 @@ java -javaagent:/opt/agents/opentelemetry-javaagent.jar \
 
 ---
 
-## 4. Kubernetes 生产部署最佳实践
+## 4. 双模式部署最佳实践：Lite 直报 vs 生产 Sidecar 异步卸载
 
-### 方案 A：通过 InitContainer 共享卷挂载（推荐）
+OmniTracing 严格区分 **Lite（轻量/本地演示）** 与 **生产（高吞吐抗背压）** 两种采集拓扑：
 
-通过 InitContainer 将社区原生 JavaAgent 复制到共享的 `emptyDir` 存储卷中，业务主容器挂载并启动：
+| 维度 | Lite 模式（POC / 本地开发 / 低流量） | 生产模式（高并发 / 严格 SLA） |
+| :--- | :--- | :--- |
+| **Helm 配置** | `telemetry.mode: lite`（`values-demo.yaml`） | `telemetry.mode: production`（`values-prod.yaml`） |
+| **Pod 内 Sidecar** | **无需 Sidecar**，直接 OTLP RPC 上报远端 Gateway/Collector | Pod 内注入 `otelcol-omni-agent` Sidecar（`127.0.0.1:4317`） |
+| **Logs 上报方式** | `OTEL_LOGS_EXPORTER=otlp`（OTLP gRPC/HTTP 直推） | `OTEL_LOGS_EXPORTER=experimental-otlp/stdout` 输出标准 OTLP JSON → 启动脚本重定向至共享卷 `/data/log/shared-logs/app.log` + `logrotate` 滚动 → Sidecar `filelog/json_stdout` + `otlpjson` 解析 → `kafka/log`（`otlp_proto` + `snappy` + `file_storage` 持久化发送队列） |
+| **Traces / Metrics** | OTLP 直推 | 本机 loopback OTLP → Sidecar 执行 `retroactive_sampling`（分布式回溯采样）与 `file_storage` 断网续传队列 |
+| **优势** | 部署极简、零额外 Sidecar 资源开销 | 应用零网络阻塞、日志异步落盘防丢、支持断点续传（`tailing_offset`）与反压缓冲 |
+
+### 方案 A：Lite 模式 — InitContainer 挂载 JavaAgent + OTLP 直报
+
+无需在业务 Pod 内注入 Sidecar，通过 InitContainer 将社区原生 JavaAgent 复制到共享 `emptyDir` 卷并直接 OTLP RPC 上报：
 
 ```yaml
 apiVersion: apps/v1
@@ -83,15 +94,17 @@ spec:
             - name: OTEL_SERVICE_NAME
               value: "order-center"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
-              value: "http://omnitracing-collector.omnitracing.svc.cluster.local:4317"
+              value: "http://otelcol-omni-gateway.omnitracing.svc.cluster.local:4317"
             - name: OTEL_EXPORTER_OTLP_PROTOCOL
               value: "grpc"
+            - name: OTEL_LOGS_EXPORTER
+              value: "otlp"
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: "k8s.namespace.name=$(POD_NAMESPACE),k8s.pod.name=$(POD_NAME)"
-            - name: POD_NAMESPACE
+              value: "service.namespace=demo,deployment.environment=demo,service.instance.id=$(POD_IP),k8s.pod.name=$(POD_NAME)"
+            - name: POD_IP
               valueFrom:
                 fieldRef:
-                  fieldPath: metadata.namespace
+                  fieldPath: status.podIP
             - name: POD_NAME
               valueFrom:
                 fieldRef:
@@ -103,6 +116,22 @@ spec:
         - name: agent-volume
           emptyDir: {}
 ```
+
+### 方案 B：生产模式 — `experimental-otlp/stdout` + `logrotate` + Sidecar Collector (`filelog` → `otlpjson` → `kafka`)
+
+生产环境建议采用**日志本地异步卸载**，彻底避免高流量日志阻塞业务 JVM 线程：
+
+1. **应用容器**：启动脚本 `entrypoint.sh` 校验并注入固定环境枚举（`uat` / `pre` / `grey` / `prod`）到 `service.namespace`（同步写入 `deployment.environment`），并采集 Pod IP（优先 K8s Downward API `status.podIP`，兜底容器主网卡 IP）写入 `service.instance.id`；同时设置 `OTEL_LOGS_EXPORTER=experimental-otlp/stdout`，将标准 OTLP `LogRecord` JSON（含 `resourceLogs`）重定向至共享 `emptyDir` 卷（`/data/log/shared-logs/app.log`），由标准 `logrotate`（`copytruncate` 模式）按大小滚动清理。
+2. **Sidecar Collector（`otelcol-omni-agent`）**：
+   - `filelog/json_stdout` 监听 `/data/log/shared-logs/app.log`（`file_storage/tailing_offset` 记录消费偏移量），过滤仅保留含 `resourceLogs` 的标准 OTLP JSON 行；
+   - `otlpjson` Connector 将原始 JSON 行还原为原生 OTLP Logs，汇入 `logs` Pipeline；
+   - `kafka/log` Exporter 以 `otlp_proto` + `snappy` 压缩批量写入 Kafka，并通过 `file_storage/send_queue` 持久化发送队列抗下游抖动；
+   - `traces` 与 `metrics` 通过 `127.0.0.1:4317` 进入 Sidecar，分别执行分布式回溯采样（`retroactive_sampling`）与持久化队列上报。
+
+完整可直接复用的生产资产已内置在仓库中：
+- Helm 生产配置与 ConfigMap 模板：`deploy/helm/omnitracing/values-prod.yaml`、`deploy/helm/omnitracing/templates/app-sidecar-configmap.yaml`
+- 业务容器启动脚本与 `logrotate` 配置：`deploy/production/sidecar-log-pipeline/entrypoint.sh`、`deploy/production/sidecar-log-pipeline/logrotate.conf`
+- 完整 Sidecar Pod 部署示例：`deploy/production/sidecar-log-pipeline/deployment-example.yaml`
 
 ---
 

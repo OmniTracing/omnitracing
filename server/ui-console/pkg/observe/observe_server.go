@@ -362,6 +362,7 @@ func (oc *ObservDataServerClient) LogStorageQuery(api string, formParams netUrl.
 	if formParams != nil && len(formParams) > 0 {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	}
+	InjectTraceHeaders(req, r.Context(), &r)
 
 	client := &http.Client{
 		Timeout: 0,
@@ -415,6 +416,7 @@ func (oc *ObservDataServerClient) FetchWebFluxLogStream(api string, formParams n
 	if formParams != nil && len(formParams) > 0 {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	}
+	InjectTraceHeaders(req, ctx, nil)
 
 	client := &http.Client{
 		Timeout: 0,

@@ -68,7 +68,7 @@ const index = () => {
       endTime: time[1].unix(),
       chartCode: 1,
     }).then((res) => {
-      const data = res.dataList;
+      const data = Array.isArray(res?.dataList) ? res.dataList : [];
       const myChart = echarts.init(pieRef1.current);
       let option;
 
@@ -117,7 +117,7 @@ const index = () => {
       endTime: time[1].unix(),
       chartCode: 2,
     }).then((res) => {
-      const data = res.dataList;
+      const data = Array.isArray(res?.dataList) ? res.dataList : [];
       const myChart = echarts.init(pieRef2.current);
       console.log('myChart', myChart, pieRef2.current);
       let option;
@@ -164,7 +164,7 @@ const index = () => {
       endTime: time[1].unix(),
       chartCode: 4,
     }).then((res) => {
-      const data = res.dataList;
+      const data = Array.isArray(res?.dataList) ? res.dataList : [];
       const myChart = echarts.init(pieRef3.current);
       const xData = data.map((e) => e.time);
       const yData1 = data.map((e) => e.eventCount);

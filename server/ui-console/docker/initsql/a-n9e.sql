@@ -159,12 +159,12 @@ insert into `role_operation`(role_name, operation) values('Standard', '/alert-te
 insert into `role_operation`(role_name, operation) values('Standard', '/assignment-rules');
 insert into `role_operation`(role_name, operation) values('Standard', '/alert-strategy');
 insert into `role_operation`(role_name, operation) values('Standard', '/implodedCenter');
+insert into `role_operation`(role_name, operation) values('Admin', '/trace/config/static');
 insert into `role_operation`(role_name, operation) values('Standard', '/incident');
 insert into `role_operation`(role_name, operation) values('Standard', '/alert');
 insert into `role_operation`(role_name, operation) values('Standard', '/dataAnalysis');
 insert into `role_operation`(role_name, operation) values('Standard', '/indicator/custom');
 insert into `role_operation`(role_name, operation) values('Standard', '/indicator/system');
-insert into `role_operation`(role_name, operation) values('Standard', '/resource/subscription');
 insert into `role_operation`(role_name, operation) values('Standard', '/duty-manage');
 insert into `role_operation`(role_name, operation) values('Standard', '/help/variable-configs');
 insert into `role_operation`(role_name, operation) values('Standard', '/site-settings');

@@ -68,19 +68,13 @@ public class ApmIndexServiceImpl implements ApmIndexService {
             prometheusReqBO.setEnd(apmIndexReqBO.getEndTime());
         }
         Map<String, String> errorRateMap = new HashMap<>();
-        APMIndexRespBO apmIndexRespBO = prometheusService.query(prometheusReqBO, APMIndexRespBO.class);
-        if (apmIndexRespBO.isSuccess()) {
-            List<APMIndexRespBO.Result> results = apmIndexRespBO.getData().getResult();
-            for (APMIndexRespBO.Result result : results) {
-                String serviceName = result.getMetric().getServiceName();
-                Object[] valueArr = result.getValue();
-                if (valueArr.length == 2) {
-                    String errorRate = String.valueOf(valueArr[1]);
-                    errorRateMap.put(serviceName, errorRate);
-                } else {
-                    errorRateMap.put(serviceName, "");
-                }
+        for (APMIndexRespBO.Result result : extractResults(prometheusService.query(prometheusReqBO, APMIndexRespBO.class))) {
+            String serviceName = result.getMetric() == null ? null : result.getMetric().getServiceName();
+            if (serviceName == null) {
+                continue;
             }
+            Object[] valueArr = result.getValue();
+            errorRateMap.put(serviceName, valueArr != null && valueArr.length == 2 ? String.valueOf(valueArr[1]) : "");
         }
         return errorRateMap;
     }
@@ -88,17 +82,20 @@ public class ApmIndexServiceImpl implements ApmIndexService {
     private List<String> queryMetricServiceName(String ruleContent) {
         PrometheusReqBO prometheusReqBO = new PrometheusReqBO();
         prometheusReqBO.setQuery(ruleContent);
-        APMIndexRespBO apmIndexRespBO = prometheusService.query(prometheusReqBO, APMIndexRespBO.class);
-        if (apmIndexRespBO.isSuccess()) {
-            List<APMIndexRespBO.Result> results = apmIndexRespBO.getData().getResult();
-            List<String> serviceNameList = new ArrayList<>();
-            for (APMIndexRespBO.Result result : results) {
-                String serviceName = result.getMetric().getServiceName();
-                serviceNameList.add(serviceName);
+        List<String> serviceNameList = new ArrayList<>();
+        for (APMIndexRespBO.Result result : extractResults(prometheusService.query(prometheusReqBO, APMIndexRespBO.class))) {
+            if (result.getMetric() != null && result.getMetric().getServiceName() != null) {
+                serviceNameList.add(result.getMetric().getServiceName());
             }
-            return serviceNameList;
         }
-        return Collections.emptyList();
+        return serviceNameList;
+    }
+
+    private List<APMIndexRespBO.Result> extractResults(APMIndexRespBO resp) {
+        if (resp == null || !resp.isSuccess() || resp.getData() == null || resp.getData().getResult() == null) {
+            return Collections.emptyList();
+        }
+        return resp.getData().getResult();
     }
 
 }

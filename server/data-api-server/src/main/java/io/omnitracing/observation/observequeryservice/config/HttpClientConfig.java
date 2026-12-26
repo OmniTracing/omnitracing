@@ -61,7 +61,23 @@ public class HttpClientConfig {
     @Bean("nightingaleRestTemplate")
     public RestTemplate nightingaleRestTemplate() {
         DataSourceConfig config = dataSourceProperties.getMetric().get("nightingale");
-        return createRestTemplate(config, uiConsoleUrl);
+        List<ClientHttpRequestInterceptor> interceptors = new ArrayList<>();
+        interceptors.add(createHeaderInterceptor(config));
+        interceptors.add((request, body, execution) -> {
+            if (config != null && StringUtils.hasText(config.getToken())
+                    && !StringUtils.hasText(request.getHeaders().getFirst("X-OpenApi-Token"))) {
+                request.getHeaders().set("X-OpenApi-Token", config.getToken());
+            }
+            if (!StringUtils.hasText(request.getHeaders().getFirst("X-Project-Id"))) {
+                request.getHeaders().set("X-Project-Id", "1");
+            }
+            return execution.execute(request, body);
+        });
+        RestTemplate restTemplate = new RestTemplateBuilder()
+                .rootUri(resolveBaseUrl(config, uiConsoleUrl))
+                .build();
+        restTemplate.setInterceptors(interceptors);
+        return restTemplate;
     }
 
     @Bean("traceRestTemplate")

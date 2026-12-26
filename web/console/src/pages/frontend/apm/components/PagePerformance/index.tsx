@@ -30,6 +30,25 @@ const PHASES = [
 
 type PhaseKey = (typeof PHASES)[number]['key'];
 
+const NICE_AXIS_STEPS = [1, 2, 2.5, 5, 10];
+
+function computeAdaptiveAxisScale(totalMs: number): { max: number; interval: number; useSeconds: boolean } {
+  const padded = Math.max(totalMs * 1.15, 100);
+  const rawStep = padded / 8;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const normalized = rawStep / magnitude;
+  const factor = NICE_AXIS_STEPS.find((s) => normalized <= s) ?? 10;
+  const interval = Math.max(10, factor * magnitude);
+  const max = Math.ceil(padded / interval) * interval;
+  return { max, interval, useSeconds: max >= 5000 };
+}
+
+function formatAxisTick(value: number, useSeconds: boolean): string {
+  if (value === 0) return '0';
+  if (useSeconds) return `${Number((value / 1000).toFixed(2))}s`;
+  return `${Math.round(value)}ms`;
+}
+
 /** Core Web Vitals 定义（scale 用于把上报的毫秒值转成展示单位；goodLe 为 web-vitals 良好阈值对应的 bucket 边界） */
 const WEB_VITALS = [
   { key: 'LCP', label: 'LCP', unit: 's', scale: 1000, goodLe: '2500', desc: '最大内容绘制：视口内最大内容元素渲染完成的时间' },
@@ -81,6 +100,97 @@ interface Snapshot {
   sampleCount: number | null;
   /** 3s 开率 (0~1) */
   threeSecRate: number | null;
+}
+
+interface WaterfallRenderApi {
+  value: (idx: number) => number | string;
+  coord: (val: [number, number]) => [number, number];
+}
+
+function renderWaterfallItem(_params: unknown, api: WaterfallRenderApi) {
+  const categoryIndex = Number(api.value(0));
+  const start = Number(api.value(1));
+  const end = Number(api.value(2));
+  const color = String(api.value(4));
+  const yCategory = api.coord([0, categoryIndex])[1];
+  const xStart = api.coord([start, categoryIndex])[0];
+  const xEnd = api.coord([end, categoryIndex])[0];
+  const barHeight = 18;
+  const dur = end - start;
+  return {
+    type: 'group',
+    children: [
+      {
+        type: 'rect',
+        shape: { x: xStart, y: yCategory - barHeight / 2, width: Math.max(xEnd - xStart, 1), height: barHeight, r: 2 },
+        style: { fill: color },
+      },
+      {
+        type: 'text',
+        style: {
+          x: xEnd + 6,
+          y: yCategory,
+          text: dur <= 0 ? '0.00ms' : `${dur.toFixed(2)}ms`,
+          textVerticalAlign: 'middle',
+          fill: '#3867d6',
+          fontSize: 12,
+        },
+      },
+    ],
+  };
+}
+
+function buildWaterfallOption(current: Snapshot | null): echarts.EChartsCoreOption {
+  if (!current) return {};
+  const rows = PHASES.map((p) => ({ label: p.label, color: p.color, duration: current.phases[p.key] ?? 0 }));
+  let cumulative = 0;
+  const rowData = rows.map((r) => {
+    const start = cumulative;
+    const end = cumulative + r.duration;
+    cumulative += r.duration;
+    return { ...r, start, end };
+  });
+  const fs = current.firstScreen;
+  const categories = fs != null ? [...rows.map((r) => r.label), '首屏时间'] : rows.map((r) => r.label);
+  const { max: maxX, interval: axisInterval, useSeconds } = computeAdaptiveAxisScale(Math.max(cumulative, fs ?? 0, 1));
+  const renderData = fs != null ? [...rowData, { label: '首屏时间', color: '#f5222d', start: 0, end: fs }] : rowData;
+  const data = renderData.map((d, idx) => ({
+    value: [idx, d.start, d.end, d.label, d.color],
+    itemStyle: { color: d.color },
+    label: { show: true, formatter: `${d.end - d.start <= 0 ? 0 : (d.end - d.start).toFixed(2)}ms` },
+  }));
+
+  return {
+    title: { text: '页面加载瀑布图', left: 10, top: 4, textStyle: { fontSize: 14, fontWeight: 600, color: 'rgba(0,0,0,0.85)' } },
+    grid: { left: 90, right: 95, top: 50, bottom: 30, containLabel: false },
+    tooltip: {
+      trigger: 'item',
+      formatter: (params: { value: [number, number, number, string] }) => {
+        const [, start, end, name] = params.value;
+        return `<b>${name}</b><br/>开始: ${start.toFixed(2)}ms<br/>结束: ${end.toFixed(2)}ms<br/>耗时: ${(end - start).toFixed(2)}ms`;
+      },
+    },
+    xAxis: {
+      type: 'value',
+      min: 0,
+      max: maxX,
+      interval: axisInterval,
+      axisLabel: { formatter: (val: number) => formatAxisTick(val, useSeconds), hideOverlap: true, color: '#5f6673', fontSize: 12 },
+      splitLine: { show: true, lineStyle: { color: '#f0f0f0' } },
+      axisLine: { show: false },
+      axisTick: { show: false },
+    },
+    yAxis: {
+      type: 'category',
+      data: categories,
+      inverse: true,
+      axisLabel: { color: '#5f6673', fontSize: 12 },
+      axisLine: { lineStyle: { color: '#d9d9d9' } },
+      axisTick: { show: false },
+      splitLine: { show: false },
+    },
+    series: [{ type: 'custom', renderItem: renderWaterfallItem, encode: { x: [1, 2], y: 0 }, data }],
+  };
 }
 
 const EMPTY_SNAPSHOT: Snapshot = {
@@ -217,104 +327,7 @@ const PagePerformance: React.FC<{ filter: any; active?: boolean }> = ({ filter, 
   }, [previous]);
 
   // 瀑布图（甘特图）echarts custom 系列配置
-  const waterfallOption = useMemo<echarts.EChartsCoreOption>(() => {
-    if (!current) return {};
-    // 组装行数据：各阶段从 0 累计串行的 [start, end]
-    const rows = PHASES.map((p) => ({ label: p.label, color: p.color, duration: current.phases[p.key] ?? 0 }));
-    let cumulative = 0;
-    const rowData = rows.map((r) => {
-      const start = cumulative;
-      const end = cumulative + r.duration;
-      cumulative += r.duration;
-      return { ...r, start, end };
-    });
-    // 首屏时间作为最底部一行（从 0 到 firstScreen）
-    const fs = current.firstScreen;
-    const categories = fs != null ? [...rows.map((r) => r.label), '首屏时间'] : rows.map((r) => r.label);
-    const total = Math.max(cumulative, fs ?? 0, 1);
-    const maxX = Math.ceil((total * 1.15) / 500) * 500;
-
-    const renderData = fs != null ? [...rowData, { label: '首屏时间', color: '#f5222d', start: 0, end: fs }] : rowData;
-
-    // y 轴 index：categories 顺序第一条在顶部，custom 系列默认从上到下，故反转即可
-    const data = renderData.map((d, idx) => ({
-      value: [idx, d.start, d.end, d.label, d.color],
-      itemStyle: { color: d.color },
-      label: { show: true, formatter: `${d.end - d.start <= 0 ? 0 : (d.end - d.start).toFixed(2)}ms` },
-    }));
-
-    return {
-      title: { text: '页面加载瀑布图', left: 10, top: 4, textStyle: { fontSize: 14, fontWeight: 600, color: 'rgba(0,0,0,0.85)' } },
-      grid: { left: 90, right: 80, top: 50, bottom: 30, containLabel: false },
-      tooltip: {
-        trigger: 'item',
-        formatter: (params: any) => {
-          const [idx, start, end, name] = params.value;
-          const dur = end - start;
-          return `<b>${name}</b><br/>开始: ${start.toFixed(2)}ms<br/>结束: ${end.toFixed(2)}ms<br/>耗时: ${dur.toFixed(2)}ms`;
-        },
-      },
-      xAxis: {
-        type: 'value',
-        min: 0,
-        max: maxX,
-        interval: 500,
-        axisLabel: { formatter: '{value}ms', color: '#5f6673', fontSize: 12 },
-        splitLine: { show: true, lineStyle: { color: '#f0f0f0' } },
-        axisLine: { show: false },
-        axisTick: { show: false },
-      },
-      yAxis: {
-        type: 'category',
-        data: categories,
-        inverse: true, // 第一个阶段（DNS）显示在顶部，首屏时间显示在最底部
-        axisLabel: { color: '#5f6673', fontSize: 12 },
-        axisLine: { lineStyle: { color: '#d9d9d9' } },
-        axisTick: { show: false },
-        splitLine: { show: false },
-      },
-      series: [
-        {
-          type: 'custom',
-          renderItem: (params: any, api: any) => {
-            const categoryIndex = api.value(0);
-            const start = api.value(1);
-            const end = api.value(2);
-            const color = api.value(4);
-            const yCategory = api.coord([0, categoryIndex])[1];
-            const xStart = api.coord([start, categoryIndex])[0];
-            const xEnd = api.coord([end, categoryIndex])[0];
-            const barHeight = 18;
-            const dur = end - start;
-            return {
-              type: 'group',
-              children: [
-                {
-                  type: 'rect',
-                  shape: { x: xStart, y: yCategory - barHeight / 2, width: Math.max(xEnd - xStart, 1), height: barHeight, r: 2 },
-                  style: { fill: color },
-                },
-                {
-                  // 数字显示在柱子右边
-                  type: 'text',
-                  style: {
-                    x: xEnd + 6,
-                    y: yCategory,
-                    text: dur <= 0 ? '0.00ms' : `${dur.toFixed(2)}ms`,
-                    textVerticalAlign: 'middle',
-                    fill: '#3867d6',
-                    fontSize: 12,
-                  },
-                },
-              ],
-            };
-          },
-          encode: { x: [1, 2], y: 0 },
-          data,
-        },
-      ],
-    };
-  }, [current]);
+  const waterfallOption = useMemo<echarts.EChartsCoreOption>(() => buildWaterfallOption(current), [current]);
 
   // echarts 容器 ref 及渲染
   const waterfallRef = useRef<HTMLDivElement>(null);

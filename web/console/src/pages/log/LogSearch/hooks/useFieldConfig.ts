@@ -86,6 +86,39 @@ interface UseFieldConfigResult {
   getFieldValuesAsync: (fieldName: string, filterText?: string, withExecutedQuery?: boolean) => Promise<{ value: string; hits: number }[]>;
 }
 
+const API_TYPE_FILTER_RE = /(^|\s|\||\()(?:event\.name\s*:\s*"?browser\.http"?|tags\.type\s*:\s*"?api"?)(?=$|\s|\)|\||AND|OR)/i;
+
+const insertAfterKey = (list: string[], anchor: string, item: string): string[] => {
+  const rest = list.filter((f) => f !== item);
+  const idx = rest.indexOf(anchor);
+  return idx !== -1 ? [...rest.slice(0, idx + 1), item, ...rest.slice(idx + 1)] : [...rest, item];
+};
+
+const pickPreferredKey = (fieldNames: string[], primary: string, fallback: string): string =>
+  fieldNames.includes(primary) ? primary : fallback;
+
+const arraysEqual = (a: string[], b: string[]): boolean => a.length === b.length && a.every((v, i) => v === b[i]);
+
+function resolveFrontendApiSelectedFields(
+  selectedFields: string[],
+  fieldNames: string[],
+  executedQuery = '',
+): { next: string[]; persistDefault?: boolean } | null {
+  const statusKey = pickPreferredKey(fieldNames, 'http.response.status_code', 'tags.status');
+  if (!fieldNames.includes(statusKey) || selectedFields.length === 0) return null;
+
+  const visible = selectedFields.filter((f) => f !== '_time');
+  if (visible.length === 1 && visible[0] === statusKey) {
+    const defaults = FRONTEND_DEFAULT_VISIBLE_FIELDS.filter((f) => fieldNames.includes(f));
+    return { next: defaults.length ? defaults : fieldNames.slice(0, 3), persistDefault: true };
+  }
+  if (!API_TYPE_FILTER_RE.test(executedQuery)) return null;
+
+  const urlKey = pickPreferredKey(fieldNames, 'url.path', 'tags.url');
+  const next = insertAfterKey(selectedFields, urlKey, statusKey);
+  return arraysEqual(next, selectedFields) ? null : { next };
+}
+
 /**
  * 字段配置管理 Hook
  *
@@ -197,13 +230,13 @@ export const useFieldConfig = ({
         if (cached && cached.length > 0) {
           // 过滤掉不存在的字段
           let validCached = cached.filter((f) => fieldNames.includes(f));
-          // 前端日志：缓存中缺少 tags.type 时自动追加（放在 _msg 之前）
-          if (feType === 'frontend' && !validCached.includes('tags.type') && fieldNames.includes('tags.type')) {
+          // 前端日志：缓存中缺少 event.name 时自动追加（放在 _msg 之前）
+          if (feType === 'frontend' && !validCached.includes('event.name') && fieldNames.includes('event.name')) {
             const msgIndex = validCached.indexOf('_msg');
             if (msgIndex !== -1) {
-              validCached = [...validCached.slice(0, msgIndex), 'tags.type', ...validCached.slice(msgIndex)];
+              validCached = [...validCached.slice(0, msgIndex), 'event.name', ...validCached.slice(msgIndex)];
             } else {
-              validCached = [...validCached, 'tags.type'];
+              validCached = [...validCached, 'event.name'];
             }
           }
 
@@ -273,7 +306,7 @@ export const useFieldConfig = ({
         }
 
         // 基础条件：service.name + namespace 过滤
-        let query = `{service.name=${service_name},service.namespace=${namespace}}`;
+        let query = `{service.name="${service_name}",service.namespace="${namespace}"}`;
         // 拼接已执行的搜索语句（可选）
         const currentExecutedQuery = withExecutedQuery ? activeExecutedQueryRef.current : '';
         if (currentExecutedQuery && currentExecutedQuery.trim()) {
@@ -317,40 +350,14 @@ export const useFieldConfig = ({
     }
   }, [loadFields, active]);
 
-  // 前端日志：当查询包含 tags.type:api 时，确保展示 tags.status，并固定在 tags.url 后面
+  // 前端日志：当查询包含 event.name:browser.http 时，确保展示 http.response.status_code
   useEffect(() => {
     if (feType !== 'frontend') return;
-
     const fieldNames = allFields.map((field) => field.value);
-    if (!fieldNames.includes('tags.status')) return;
-    // allFields 与 selectedFields 分别初始化，禁止在选中字段尚未就绪时写入 status-only 状态
-    if (selectedFields.length === 0) return;
-
-    // 修复当前内存中的异常状态：忽略隐藏的 _time 后仅剩 tags.status
-    const visibleSelectedFields = selectedFields.filter((field) => field !== '_time');
-    if (visibleSelectedFields.length === 1 && visibleSelectedFields[0] === 'tags.status') {
-      const defaultSelected = FRONTEND_DEFAULT_VISIBLE_FIELDS.filter((field) => fieldNames.includes(field));
-      const fallbackSelected = defaultSelected.length > 0 ? defaultSelected : fieldNames.slice(0, 3);
-      setSelectedFields(fallbackSelected);
-      if (cacheKey) saveToCache(cacheKey, fallbackSelected);
-      return;
-    }
-
-    const hasApiTypeFilter = /(^|\s|\||\()tags\.type\s*:\s*(?:"api"|api)(?=$|\s|\)|\||AND|OR)/i.test(executedQuery || '');
-    if (!hasApiTypeFilter) return;
-
-    const withoutStatus = selectedFields.filter((f) => f !== 'tags.status');
-    const urlIndex = withoutStatus.indexOf('tags.url');
-    const next =
-      urlIndex !== -1
-        ? [...withoutStatus.slice(0, urlIndex + 1), 'tags.status', ...withoutStatus.slice(urlIndex + 1)]
-        : [...withoutStatus, 'tags.status'];
-
-    const isSameOrder = next.length === selectedFields.length && next.every((f, i) => f === selectedFields[i]);
-    if (isSameOrder) return;
-
-    // 仅更新内存态展示，不落缓存，避免非手动操作污染用户字段配置
-    setSelectedFields(next);
+    const resolved = resolveFrontendApiSelectedFields(selectedFields, fieldNames, executedQuery);
+    if (!resolved) return;
+    setSelectedFields(resolved.next);
+    if (resolved.persistDefault && cacheKey) saveToCache(cacheKey, resolved.next);
   }, [feType, allFields, selectedFields, executedQuery, cacheKey]);
 
   return {

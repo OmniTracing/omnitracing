@@ -95,11 +95,12 @@ public class OpenAiCompatibleAgentClient implements DiagnosisAgentClient {
             return;
         }
         String convId = ctx.getConversationId();
+        StreamSession session = StreamSession.create(convId);
         Map<String, Object> payload = buildRequestBody(ctx, message);
         WebClient client = webClientBuilder.baseUrl(config.getAgentEndpoint().trim()).build();
         AtomicInteger offset = new AtomicInteger(0);
         CountDownLatch done = new CountDownLatch(1);
-        handler.onStart(buildEvent("start", 0, null));
+        emitRunStarted(session, handler);
 
         Flux<ServerSentEvent<String>> stream = client.post()
                 .uri(COMPLETIONS_PATH)
@@ -112,7 +113,7 @@ public class OpenAiCompatibleAgentClient implements DiagnosisAgentClient {
                 });
 
         Disposable disposable = stream.subscribe(
-                sse -> handleSseEvent(sse, offset, handler),
+                sse -> handleSseEvent(sse, session, offset, handler),
                 err -> {
                     activeStreams.remove(convId);
                     log.warn("openai-compat stream failed, convId={}", convId, err);
@@ -121,7 +122,7 @@ public class OpenAiCompatibleAgentClient implements DiagnosisAgentClient {
                 },
                 () -> {
                     activeStreams.remove(convId);
-                    handler.onComplete(buildEvent("complete", offset.get(), null));
+                    emitRunFinished(session, offset.incrementAndGet(), handler);
                     done.countDown();
                 }
         );
@@ -165,19 +166,38 @@ public class OpenAiCompatibleAgentClient implements DiagnosisAgentClient {
         }
     }
 
-    private void handleSseEvent(ServerSentEvent<String> sse, AtomicInteger offset, AgentStreamHandler handler) {
+    private void handleSseEvent(
+            ServerSentEvent<String> sse,
+            StreamSession session,
+            AtomicInteger offset,
+            AgentStreamHandler handler) {
         String delta = extractDeltaContent(sse.data());
         if (delta != null && !delta.isEmpty()) {
-            handler.onEventCallBack(buildEvent("delta", offset.incrementAndGet(), delta));
+            handler.onEventCallBack(buildAguiEvent("TEXT_MESSAGE_CONTENT", session, offset.incrementAndGet(), delta));
         }
     }
 
     private void emitUnconfiguredNotice(ConversationContext ctx, AgentStreamHandler handler) {
-        String notice = "AI diagnosis provider is running in open-source mode without an LLM endpoint/API key configured.";
-        log.info("openai-compat skipped for convId={}: endpoint or token not set", ctx == null ? "null" : ctx.getConversationId());
-        handler.onStart(buildEvent("start", 0, null));
-        handler.onEventCallBack(buildEvent("delta", 1, notice));
-        handler.onComplete(buildEvent("complete", 1, null));
+        String convId = ctx == null ? UUID.randomUUID().toString() : ctx.getConversationId();
+        StreamSession session = StreamSession.create(convId);
+        String notice = "AI diagnosis provider is running in open-source mode without an LLM endpoint/API key configured.\n\n"
+                + "请在 Helm 配置中设置 `observation-ai` 的 `DIAGNOSIS_AGENT_ENDPOINT` 与 `DIAGNOSIS_AGENT_TOKEN`（兼容 OpenAI Chat Completions 协议）以启用实时 AI 故障诊断与多轮问答。";
+        log.info("openai-compat skipped for convId={}: endpoint or token not set", convId);
+        emitRunStarted(session, handler);
+        handler.onEventCallBack(buildAguiEvent("TEXT_MESSAGE_CONTENT", session, 2, notice));
+        emitRunFinished(session, 3, handler);
+    }
+
+    private void emitRunStarted(StreamSession session, AgentStreamHandler handler) {
+        KnotSseEventObj started = buildAguiEvent("RUN_STARTED", session, 0, null);
+        handler.onStart(started);
+        handler.onEventCallBack(started);
+        handler.onEventCallBack(buildAguiEvent("TEXT_MESSAGE_START", session, 1, null));
+    }
+
+    private void emitRunFinished(StreamSession session, int offset, AgentStreamHandler handler) {
+        handler.onEventCallBack(buildAguiEvent("TEXT_MESSAGE_END", session, offset, null));
+        handler.onComplete(buildAguiEvent("RUN_FINISHED", session, offset + 1, null));
     }
 
     private void awaitCompletion(String convId, CountDownLatch done, Disposable disposable, AgentStreamHandler handler) {
@@ -196,12 +216,35 @@ public class OpenAiCompatibleAgentClient implements DiagnosisAgentClient {
         }
     }
 
-    private static KnotSseEventObj buildEvent(String type, int offset, String delta) {
+    private static KnotSseEventObj buildAguiEvent(
+            String type, StreamSession session, int offset, String delta) {
         KnotSseEventObj ev = new KnotSseEventObj();
         ev.setType(type);
         ev.setTimestamp(System.currentTimeMillis());
+        ev.setThreadId(session.threadId);
+        ev.setRunId(session.runId);
+        ev.setRole("assistant");
+        if (type.startsWith("TEXT_MESSAGE_")) {
+            ev.setMessageId(session.messageId);
+        }
         ev.setOffset(offset);
         ev.setDelta(delta);
         return ev;
+    }
+
+    private static final class StreamSession {
+        private final String threadId;
+        private final String runId;
+        private final String messageId;
+
+        private StreamSession(String threadId, String runId, String messageId) {
+            this.threadId = threadId;
+            this.runId = runId;
+            this.messageId = messageId;
+        }
+
+        private static StreamSession create(String threadId) {
+            return new StreamSession(threadId, "run-" + UUID.randomUUID(), "msg-" + UUID.randomUUID());
+        }
     }
 }

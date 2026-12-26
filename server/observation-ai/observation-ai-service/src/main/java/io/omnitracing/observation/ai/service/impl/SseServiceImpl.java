@@ -70,11 +70,10 @@ public class SseServiceImpl implements SseService {
         sessionEmitters.put(sessionId, sseEmitterWrapper);
         log.info("SSE连接建立成功, sessionId={}, 当前连接数={}", sessionId, sessionEmitters.size());
 
-        // 立即发送一个初始 comment 事件，触发 Tomcat 提前 flush 响应头 + 首个 chunk，
-        // 避免部分代理/客户端在收到第一个 data 之前一直不返回。
+        // 立即发送一个初始 comment 事件，由 Spring MVC 初始化 SseEmitter 后一并写出，
+        // 避免在此处提前调用 response.flushBuffer() 导致响应在异步派发前被提交截断。
         try {
             emitter.send(SseEmitter.event().comment("connected"));
-            response.flushBuffer();
         } catch (IOException e) {
             log.warn("send initial sse comment failed, sessionId={}", sessionId, e);
         }

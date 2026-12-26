@@ -113,16 +113,6 @@ public enum CacheKey {
     CHANNEL_NOTIFY_LIMIT("alerthub:channel:notify:limit/[]/[]"),
 
     INCIDENT_AUTO_CLOSE_DELAYED_QUEUE("alerthub:incident:auto_close_DQ"),
-
-    /**
-     * 所有http接口缓存
-     */
-    HTTP_URI_CACHE("alerthub:http:api/[]"),
-
-    /**
-     * 所有dubbo接口缓存
-     */
-    DUBBO_API_CACHE("alerthub:dubbo:api/[]"),
     ;
 
     private final TemplatedString<Map<String,String>> pattern;

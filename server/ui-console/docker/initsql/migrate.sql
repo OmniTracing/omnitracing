@@ -28,3 +28,18 @@ ALTER TABLE configs ADD COLUMN update_by VARCHAR(64) DEFAULT '' COMMENT 'update_
 ALTER TABLE configs DROP INDEX ckey;
 
 -- Alter table for Target
+
+CREATE TABLE IF NOT EXISTS `agent_collector_config` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `service_name` VARCHAR(128) NOT NULL DEFAULT '',
+  `config_content` LONGTEXT,
+  `config_type` VARCHAR(64) NOT NULL DEFAULT '',
+  `version` BIGINT NOT NULL DEFAULT 1,
+  `namespace` VARCHAR(32) NOT NULL DEFAULT '',
+  `reload_update` TINYINT(1) NOT NULL DEFAULT 0,
+  `modifier` VARCHAR(64) NOT NULL DEFAULT '',
+  `create_at` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_at` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_svc_type_ns` (`service_name`, `config_type`, `namespace`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

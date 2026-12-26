@@ -17,21 +17,9 @@ function Sider(props: Iprops) {
   }, [type]);
 
   const siderconfig = useMemo(() => {
-    console.log(
-      'siderconfig',
-      config,
-      type,
-      config.filter((e: any) => e.paasType === type),
-    );
-    let sider = [];
-    if (config) {
-      config.forEach((e: any) => {
-        if (e.paasType === type) {
-          sider = e.metricMapList;
-        }
-      });
-    }
-    return sider;
+    const list = Array.isArray(config) ? config : [];
+    const matched = list.find((e: any) => e?.paasType === type);
+    return Array.isArray(matched?.metricMapList) ? matched.metricMapList : [];
   }, [type, config]);
 
   const siderClick = (e) => {

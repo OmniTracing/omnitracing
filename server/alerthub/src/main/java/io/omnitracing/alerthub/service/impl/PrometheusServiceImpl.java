@@ -25,6 +25,11 @@ public class PrometheusServiceImpl implements PrometheusService {
 
     @Override
     public String query(PrometheusReqBO prometheusReqBO) {
+        String url = apolloApplicationConfig.getApmIndexUrl();
+        if (url == null || url.trim().isEmpty() || prometheusReqBO == null || prometheusReqBO.getQuery() == null || prometheusReqBO.getQuery().trim().isEmpty()) {
+            log.warn("apm index query skipped: url or query is blank (url={})", url);
+            return null;
+        }
         try {
             Map<String,String> params = new HashMap<>(3);
             params.put("query", prometheusReqBO.getQuery());
@@ -37,7 +42,7 @@ public class PrometheusServiceImpl implements PrometheusService {
             if(prometheusReqBO.getTime()!=null) {
                 params.put("time", String.valueOf(prometheusReqBO.getTime()));
             }
-            String resultJsonStr = HttpFluentUtil.post(apolloApplicationConfig.getApmIndexUrl()).bodyForm(params).asObject(String.class);
+            String resultJsonStr = HttpFluentUtil.post(url).bodyForm(params).asString();
             log.info("resultJsonStr is {}，params is {}", resultJsonStr, JSON.toJSONString(params));
             return resultJsonStr;
         } catch (Exception e) {

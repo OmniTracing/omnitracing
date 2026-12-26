@@ -39,7 +39,11 @@ public class SessionHandler extends AbstractAnalysisHandler {
             return false;
         }
 
-        if (!decision.shouldTrigger() && !decision.isReuse()) {
+        if (!decision.shouldTrigger()) {
+            if (decision.isReuse()) {
+                ctx.setAiConversationId(decision.getLinkedSessionId());
+                return false;
+            }
             recordSkip(ctx);
             return false;
         }

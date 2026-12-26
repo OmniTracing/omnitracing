@@ -560,7 +560,7 @@ public class AlertAggregationServiceImpl implements AlertAggregationService {
         } catch (Exception e) {
             log.error("query es error:", e);
         }
-        return null;
+        return AlertChartRespBO.emptyData(alertAggregationReqBO.getChartCode());
     }
 
     private String covertAvgValue(HisIncidentDataRespBO respBO) {

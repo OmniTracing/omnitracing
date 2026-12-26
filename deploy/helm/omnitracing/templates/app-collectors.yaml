@@ -17,6 +17,11 @@ spec:
         - name: coordinator
           image: {{ .Values.apps.coordinator.image }}
           imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          env:
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otelcol-omni-gateway:4317
+            - name: OTEL_EXPORTER_OTLP_INSECURE
+              value: "true"
           ports:
             - containerPort: 8000
               name: http
@@ -130,6 +135,14 @@ spec:
         - name: otelcol-omni-agent
           image: {{ .Values.apps.otelcolAgent.image }}
           imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          args:
+            - --config=/etc/otelcol/config.yaml
+            - --config=coord:coordinator:9000
+          env:
+            - name: OTEL_ENV
+              value: demo
+            - name: APP_NAME
+              value: "omnitracing-web,observe-data-server,data-api-server,frontend,product-catalog,recommendation,ad,currency,payment"
           ports:
             - containerPort: 4317
               name: otlp-grpc

@@ -29,7 +29,6 @@ import BusinessGroup from '@/components/BusinessGroup';
 import FilterHeader from '@/components/FilterHeader';
 import Logo from '@/components/menu/SideMenu/Header';
 import { updateLocalStorageKey } from '@/utils';
-import ChatAi from '@/components/ChatAi';
 import RHAvatar from '@/components/Avatar';
 import styles from './TopHeader.module.less';
 
@@ -53,7 +52,7 @@ const i18nMap = {
 
 const getNameSpace = () => {
   const traceHeader = localStorage.getItem('traceHeader');
-  let namespace = 'prod';
+  let namespace = 'demo';
   if (traceHeader) {
     const store = JSON.parse(traceHeader);
     if (store?.namespace) {
@@ -139,7 +138,6 @@ const PageLayout: React.FC<IPageLayoutProps> = ({ icon, title, rightArea, introI
           </div>
 
           <div className={styles['page-header-right-area']}>
-            <ChatAi />
             <div style={{ marginRight: '16px' }}>
               <FilterHeader />
             </div>

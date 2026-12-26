@@ -159,21 +159,21 @@ function ApiUrlStatsCard(props: ApiUrlStatsCardProps) {
     const safeValue = String(groupValue || '').replace(/"/g, '\\"');
 
     const fieldMap = {
-      url: 'tags.url',
-      from: 'tags.from',
-      status: 'tags.status',
-      ret: 'tags.ret',
-      netType: 'tags.netType',
-      platform: 'tags.platform',
-      brand: 'tags.brand',
-      device: 'tags.device',
-      browser: 'tags.browser',
-      osVersion: 'tags.osVersion',
-      uid: 'tags.uid',
+      url: 'url.path',
+      from: 'url.path',
+      status: 'http.response.status_code',
+      ret: 'http.response.retcode',
+      netType: 'network.connection.type',
+      platform: 'browser.platform',
+      brand: 'device.brand',
+      device: 'device.type',
+      browser: 'browser.name',
+      osVersion: 'os.type',
+      uid: 'user.id',
     } as Record<string, string>;
 
-    const logField = fieldMap[groupKey] || `tags.${groupKey}`;
-    const query = `tags.type:api AND ${logField}:"${safeValue}"`;
+    const logField = fieldMap[groupKey] || groupKey;
+    const query = `event.name:browser.http AND ${logField}:"${safeValue}"`;
     const to = `/frontend-monitor/apm?type=log&logQuery=${encodeURIComponent(query)}`;
     history.push(to);
   };

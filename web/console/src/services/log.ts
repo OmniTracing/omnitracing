@@ -4,7 +4,7 @@ import { RequestMethod } from '@/store/common';
 import { AccessTokenKey } from '@/utils/constant';
 import type { LogQueryParams, LogEntry, LogQueryStreamItem, FieldNameItem } from '@/pages/log/LogSearch/types';
 
-const getAuthHeaders = (): Record<string, string> => {
+export const getAuthHeaders = (): Record<string, string> => {
   const token = localStorage.getItem(AccessTokenKey);
   return token
     ? { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }

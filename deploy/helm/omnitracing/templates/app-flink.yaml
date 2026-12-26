@@ -1,0 +1,100 @@
+{{- if and (eq .Values.topology.mode "flink") .Values.topology.flink.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flink-jobmanager
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: flink-jobmanager } }
+  template:
+    metadata:
+      labels:
+        app: flink-jobmanager
+        {{- include "omnitracing.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: jobmanager
+          image: {{ .Values.topology.flink.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          args: ["jobmanager"]
+          env:
+            - name: FLINK_PROPERTIES
+              value: |
+                jobmanager.rpc.address: flink-jobmanager
+                jobmanager.memory.process.size: {{ .Values.topology.flink.jobManagerMemory }}
+                jobmanager.memory.jvm-metaspace.size: 160m
+                jobmanager.memory.jvm-overhead.min: 96m
+                jobmanager.memory.jvm-overhead.max: 128m
+                jobmanager.memory.off-heap.size: 64m
+                classloader.resolve-order: child-first
+          ports:
+            - containerPort: 6123
+              name: rpc
+            - containerPort: 6124
+              name: blob
+            - containerPort: 8081
+              name: webui
+          readinessProbe:
+            httpGet: { path: /overview, port: 8081 }
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          resources: {{- toYaml .Values.topology.flink.jobManagerResources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flink-jobmanager
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  selector: { app: flink-jobmanager }
+  ports:
+    - name: rpc
+      port: 6123
+      targetPort: 6123
+    - name: blob
+      port: 6124
+      targetPort: 6124
+    - name: webui
+      port: 8081
+      targetPort: 8081
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flink-taskmanager
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.topology.flink.taskManagerReplicas }}
+  selector: { matchLabels: { app: flink-taskmanager } }
+  template:
+    metadata:
+      labels:
+        app: flink-taskmanager
+        {{- include "omnitracing.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: taskmanager
+          image: {{ .Values.topology.flink.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          args: ["taskmanager"]
+          env:
+            - name: FLINK_PROPERTIES
+              value: |
+                jobmanager.rpc.address: flink-jobmanager
+                taskmanager.numberOfTaskSlots: {{ .Values.topology.flink.taskSlots }}
+                taskmanager.memory.process.size: {{ .Values.topology.flink.taskManagerMemory }}
+                taskmanager.memory.jvm-metaspace.size: 192m
+                taskmanager.memory.jvm-overhead.min: 96m
+                taskmanager.memory.jvm-overhead.max: 128m
+                taskmanager.memory.managed.size: 64m
+                taskmanager.memory.network.min: 64m
+                taskmanager.memory.network.max: 64m
+                taskmanager.memory.framework.off-heap.size: 32m
+                taskmanager.memory.task.off-heap.size: 32m
+                classloader.resolve-order: child-first
+          ports:
+            - containerPort: 6122
+              name: data
+          resources: {{- toYaml .Values.topology.flink.taskManagerResources | nindent 12 }}
+{{- end }}

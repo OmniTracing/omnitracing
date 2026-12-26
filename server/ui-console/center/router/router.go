@@ -172,6 +172,10 @@ func headerExtractorMiddleware() gin.HandlerFunc {
 				c.Set(key, value)
 			}
 		}
+		// 透传 W3C Trace Context 到 Request Context，打通前后端全链路追踪
+		if tp := c.GetHeader("traceparent"); tp != "" {
+			c.Request = c.Request.WithContext(observe.WithTraceHeaders(c.Request.Context(), tp, c.GetHeader("tracestate")))
+		}
 		c.Next()
 	}
 }

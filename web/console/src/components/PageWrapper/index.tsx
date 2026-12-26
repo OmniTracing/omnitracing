@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import TopHeader from './TopHeader';
 import Sider from '@/components/menu/SideMenu';
+import CustomAi from '@/components/CustomAi';
 import { eventBus } from '@/utils/eventBus';
 
 interface Iprops {
@@ -31,6 +32,7 @@ function index({ children }: Iprops) {
           {children}
         </div>
       </div>
+      <CustomAi />
     </div>
   );
 }

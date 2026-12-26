@@ -15,6 +15,7 @@ import io.omnitracing.alerthub.repository.domain.AlertEventPO;
 import io.omnitracing.alerthub.repository.domain.HisAlertPO;
 import io.omnitracing.alerthub.repository.mapper.HisAlertMapper;
 import io.omnitracing.alerthub.service.AlertEventService;
+import io.omnitracing.alerthub.service.AlertHubAsyncEsSyncService;
 import io.omnitracing.alerthub.service.IncidentService;
 import io.omnitracing.alerthub.web.controller.req.AlertReq;
 import io.omnitracing.alerthub.web.controller.req.N9eAlertRsp;
@@ -59,6 +60,9 @@ public class AlertService extends ServiceImpl<HisAlertMapper, HisAlertPO> {
 
     @Autowired
     private AlertEventService alertEventService;
+
+    @Autowired
+    private AlertHubAsyncEsSyncService alertHubAsyncEsSyncService;
 
     @Resource
     private IncidentService incidentService;
@@ -109,6 +113,7 @@ public class AlertService extends ServiceImpl<HisAlertMapper, HisAlertPO> {
             alertEventPO.setId(alertEvent.getId());
             alertEventPO.setAlertId(insert.getAlertId());
             alertEventService.updateById(alertEventPO);
+            alertHubAsyncEsSyncService.syncAlertEventByIdAsync(alertEventPO.getId());
             return true;
         }
         entity.setIncidentId(iid);

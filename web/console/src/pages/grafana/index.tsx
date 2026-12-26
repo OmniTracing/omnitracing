@@ -78,8 +78,8 @@ function index() {
         url += `&from=${from}&to=${to}`;
       } else if (key === 'autoRefresh' && filter[key]) {
         url += `&refresh=30s`;
-      } else {
-        filter[key] && (url += '&' + keyMap[key] + '=' + filter[key]);
+      } else if (keyMap[key] && filter[key]) {
+        url += '&' + keyMap[key] + '=' + filter[key];
       }
     }
 

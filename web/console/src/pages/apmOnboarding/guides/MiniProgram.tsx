@@ -9,27 +9,46 @@ interface Props {
   };
 }
 
+const buildMiniProgramInitCode = (serviceName: string): string => `
+// 遵循社区 OpenTelemetry 协议，直接向 OTLP HTTP 网关上报 Traces 与标准 Events
+const SERVICE_NAME = '${serviceName}';
+const OTLP_LOGS_URL = 'https://<your-omnitracing-host>/otlp/v1/logs';
+
+export function reportOtelEvent(eventName, body, attributes = {}) {
+  wx.request({
+    url: OTLP_LOGS_URL,
+    method: 'POST',
+    header: { 'content-type': 'application/json' },
+    data: {
+      resourceLogs: [{
+        resource: {
+          attributes: [
+            { key: 'service.name', value: { stringValue: SERVICE_NAME } },
+            { key: 'service.namespace', value: { stringValue: 'prod' } },
+            { key: 'service.type', value: { stringValue: 'frontend' } },
+          ],
+        },
+        scopeLogs: [{
+          scope: { name: 'opentelemetry.miniprogram.events', version: '1.0.0' },
+          logRecords: [{
+            timeUnixNano: String(Date.now() * 1e6),
+            severityText: 'INFO',
+            eventName,
+            body: { stringValue: body },
+            attributes: Object.entries({ 'event.name': eventName, ...attributes })
+              .map(([key, v]) => ({ key, value: { stringValue: String(v) } })),
+          }],
+        }],
+      }],
+    },
+  });
+}`;
+
 const MiniProgram: React.FC<Props> = ({ info }) => {
   const installCmd = `# 在小程序项目根目录执行
   npm install @opentelemetry/sdk-trace-web --save
   # 微信开发者工具中执行"构建 npm"`;
-
-  const initCode = `
-  import Aegis from '@opentelemetry/sdk-trace-web';
-
-  const id = '${info.target_id}'; // 使用前面注册写的英文名
-  const AegisV2 = new Aegis({
-    id, // 应用名，即上报可观测的唯一标识
-    env: 'production', // 不传默认production
-    plugin: {
-      blankScreen: true, // 默认关闭白屏插件，如需开启，设置为 true
-      api: {
-        injectTraceHeader: 'traceparent', // 只有配置该项，才可实现前后端日志串联
-        injectTraceUrls: [/localhost:17000/], //注意这里是正则哦，根据实际情况，填写请求需要注入 trace 请求头的API对应URL
-        apiDetail: true, // 是否需要上报接口的详细信息
-      },
-    },
-  });`;
+  const initCode = buildMiniProgramInitCode(info.target_id);
 
   return (
     <div className={styles.guideBox}>

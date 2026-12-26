@@ -13,12 +13,12 @@ function Dashboard(props: DashboardProps) {
   const dashboardRef = useRef<any>();
 
   const data = useMemo(() => {
-    console.log('config', config);
+    const list = Array.isArray(config) ? config : [];
     let arr: any = [];
-    config.forEach((e) => {
-      if (e.paasType === filter.pass) {
+    list.forEach((e) => {
+      if (e?.paasType === filter.pass && Array.isArray(e?.metricMapList)) {
         e.metricMapList.forEach((e2) => {
-          if (e2.metricList) {
+          if (Array.isArray(e2?.metricList)) {
             e2.metricList.forEach((e3) => {
               arr.push(e3);
             });

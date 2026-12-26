@@ -442,7 +442,7 @@ const Content = ({ incidentId }: Iprops) => {
             const urlSessionId = searchParams.get('sessionId') || undefined;
             console.log('查看AI故障分析', incidentId, urlSessionId);
             window.dispatchEvent(
-              new CustomEvent('chatai:sendPrompt', {
+              new CustomEvent('customai:sendPrompt', {
                 detail: {
                   prompt: `请帮我诊断故障id为${incidentId}的数据`,
                   incidentId,

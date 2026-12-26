@@ -1,0 +1,155 @@
+{{- if or (eq .Values.telemetry.mode "production") .Values.telemetry.sidecar.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otelcol-sidecar-config
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+            max_recv_msg_size_mib: 16
+          http:
+            endpoint: 0.0.0.0:4318
+            cors:
+              allowed_origins:
+                {{- range .Values.telemetry.sidecar.corsAllowedOrigins }}
+                - {{ . | quote }}
+                {{- end }}
+              max_age: 3600
+      filelog/json_stdout:
+        include: [{{ .Values.telemetry.sidecar.sharedLogPath }}]
+        storage: file_storage/tailing_offset
+        start_at: end
+        include_file_path: false
+        include_file_name: false
+        poll_interval: 10ms
+        max_log_size: 2MiB
+        operators:
+          - type: filter
+            expr: '!(body contains "resourceLogs")'
+    processors:
+      batch:
+      batch/fast:
+        send_batch_size: 1500
+        send_batch_max_size: 3000
+        timeout: 10ms
+      batch/trace:
+        send_batch_size: 300
+        send_batch_max_size: 500
+      memory_limiter:
+        check_interval: 1s
+        limit_percentage: 90
+        spike_limit_percentage: 15
+      retroactive_sampling:
+        decision_wait: {{ .Values.telemetry.sidecar.retroactiveSampling.decisionWait }}
+        num_traces: {{ .Values.telemetry.sidecar.retroactiveSampling.numTraces }}
+        coord_reporter_batch_size: {{ .Values.telemetry.sidecar.retroactiveSampling.coordReporterBatchSize }}
+        coord_reporter_batch_interval: {{ .Values.telemetry.sidecar.retroactiveSampling.coordReporterBatchInterval }}
+        coord_addr: {{ .Values.telemetry.sidecar.coordAddr | quote }}
+        record_sampled_policy: true
+        bloom_false_positives: {{ .Values.telemetry.sidecar.retroactiveSampling.bloomFalsePositives }}
+        decision_cache:
+          sampled_cache_size: {{ .Values.telemetry.sidecar.retroactiveSampling.sampledCacheSize }}
+    exporters:
+      otlp:
+        endpoint: {{ .Values.telemetry.sidecar.gatewayGrpcEndpoint }}
+        tls:
+          insecure: true
+      otlp/metric:
+        endpoint: {{ .Values.telemetry.sidecar.gatewayGrpcEndpoint }}
+        tls:
+          insecure: true
+        sending_queue:
+          storage: file_storage/send_metric_queue
+          batch:
+            min_size: 512000
+            max_size: 2048000
+            sizer: bytes
+            flush_timeout: 100ms
+      kafka/log:
+        brokers:
+          {{- range .Values.telemetry.sidecar.kafkaBrokers }}
+          - {{ . }}
+          {{- end }}
+        topic: {{ .Values.telemetry.sidecar.kafkaLogsTopic | quote }}
+        encoding: otlp_proto
+        producer:
+          max_message_bytes: 2100000
+          compression: snappy
+        sending_queue:
+          storage: file_storage/send_queue
+          batch:
+            min_size: 512000
+            max_size: 2048000
+            sizer: bytes
+            flush_timeout: 100ms
+    extensions:
+      health_check:
+        endpoint: {{ .Values.telemetry.sidecar.healthCheckEndpoint | quote }}
+        path: "/health/status"
+      file_storage/tailing_offset:
+        directory: {{ .Values.telemetry.sidecar.tailingOffsetDir }}
+        create_directory: true
+      file_storage/send_queue:
+        directory: {{ .Values.telemetry.sidecar.sendQueueDir }}
+        create_directory: true
+      file_storage/send_metric_queue:
+        directory: {{ .Values.telemetry.sidecar.sendMetricQueueDir }}
+        create_directory: true
+    connectors:
+      otlpjson:
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [memory_limiter, batch/fast, retroactive_sampling, batch/trace]
+          exporters: [otlp]
+        metrics:
+          receivers: [otlp]
+          processors: [batch]
+          exporters: [otlp/metric]
+        logs/raw_otlpjson:
+          receivers: [filelog/json_stdout]
+          processors: [memory_limiter]
+          exporters: [otlpjson]
+        logs:
+          receivers: [otlp, otlpjson]
+          processors: [memory_limiter]
+          exporters: [kafka/log]
+      telemetry:
+        logs:
+          level: info
+          output_paths: [./log/info.log, stderr]
+          error_output_paths: [./log/error.log, stderr]
+        metrics:
+          readers:
+            - periodic:
+                exporter:
+                  otlp:
+                    protocol: http/protobuf
+                    endpoint: {{ .Values.telemetry.sidecar.gatewayHttpEndpoint }}
+      extensions: [health_check, file_storage/tailing_offset, file_storage/send_queue, file_storage/send_metric_queue]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-logrotate-config
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+data:
+  app-otlp.conf: |
+    {{ .Values.telemetry.sidecar.sharedLogPath }} {
+      size 200M
+      rotate 5
+      copytruncate
+      compress
+      delaycompress
+      missingok
+      notifempty
+      dateext
+      dateformat -%Y%m%d-%H%M%S
+    }
+{{- end }}

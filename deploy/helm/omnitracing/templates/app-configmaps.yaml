@@ -63,6 +63,7 @@ data:
         verbosity: basic
       prometheusremotewrite:
         endpoint: http://victoria-metrics:8428/api/v1/write
+        add_metric_suffixes: false
         resource_to_telemetry_conversion:
           enabled: true
         tls:
@@ -77,17 +78,20 @@ data:
         traces:
           topic: {{ .Values.infra.jaeger.kafkaTopic }}
           encoding: jaeger_proto
+    connectors:
+      rummetrics:
+        flush_interval: 5s
     service:
       extensions: [health_check]
       pipelines:
         metrics:
-          receivers: [otlp]
+          receivers: [otlp, rummetrics]
           processors: [memory_limiter, batch]
           exporters: [prometheusremotewrite, debug]
         logs:
           receivers: [otlp]
           processors: [memory_limiter, batch]
-          exporters: [otlphttp/logs, debug]
+          exporters: [otlphttp/logs, rummetrics, debug]
         traces:
           receivers: [otlp]
           processors: [memory_limiter, span_count, batch]
@@ -122,6 +126,35 @@ data:
         check_interval: 1s
         limit_mib: 128
         spike_limit_mib: 32
+      retroactive_sampling:
+        decision_wait: 5s
+        num_traces: 10000
+        expected_new_traces_per_sec: 100
+        coord_reporter_batch_size: 128
+        coord_reporter_batch_interval: 1s
+        coord_addr: coordinator:9000
+        record_sampled_policy: true
+        bloom_false_positives: 6000
+        decision_cache:
+          sampled_cache_size: 50000
+          non_sampled_cache_size: 50000
+        policies:
+          - name: trace-error-status-policy
+            type: status_code
+            status_code:
+              status_codes: [ERROR]
+          - name: slow-trace-latency-policy
+            type: latency
+            latency:
+              threshold_ms: 200
+          - name: rate-guarantee-default
+            type: rate_guarantee
+            rate_guarantee:
+              interval: 600
+          - name: probabilistic-default
+            type: probabilistic
+            probabilistic:
+              sampling_percentage: 50
       batch:
         timeout: 2s
         send_batch_size: 128
@@ -139,7 +172,7 @@ data:
           exporters: [otlp/gateway]
         traces:
           receivers: [otlp]
-          processors: [memory_limiter, batch]
+          processors: [memory_limiter, retroactive_sampling, batch]
           exporters: [otlp/gateway]
         logs:
           receivers: [otlp]
@@ -196,6 +229,9 @@ data:
     [HTTP.RSA]
     OpenRSA = false
 
+    [OpenApi]
+    Token = {{ .Values.secrets.jwtSigningKey | quote }}
+
     [DB]
     DSN = "{{ .Values.secrets.mysqlUser }}:{{ .Values.secrets.mysqlPassword }}@tcp(mysql:3306)/{{ .Values.secrets.mysqlDatabase }}?charset=utf8mb4&parseTime=True&loc=Local&allowNativePasswords=true"
     Debug = false
@@ -245,6 +281,7 @@ data:
 
     [ApolloProperties]
     Env = "demo"
+    DefaultDatasourceId = 1
     AlertHubUrl = "http://alerthub:8080"
     DataCollectorUrl = "http://data-collector:8080"
     PrometheusQueryApi = "http://victoria-metrics:8428/api/v1/query"
@@ -252,6 +289,8 @@ data:
     AlertRuleEsIndex = "n9e-alert-rule"
     SlowSqlTimeCostThreshold = 50
     FrontendTraceSessionIdLimit = 200
+    PaasPromQl = 'round(paas_metric_gauge_%s_%s{instance_id="%s", service_namespace=~"%s"}, 0.01)'
+    TraceMonitorQueryQLJson = '{"demo":[{"title":"生成span数","queryQL":"sum(rate(processedSpans{service_namespace=\"demo\"}[1m])) or sum(rate(otelcol_receiver_accepted_spans[1m]))","unit":"spans/s"},{"title":"上报成功span数","queryQL":"sum(rate(otlp_exporter_exported{service_namespace=\"demo\"}[1m])) or sum(rate(otelcol_exporter_sent_spans[1m]))","unit":"spans/s"},{"title":"本地过载丢弃span数","queryQL":"sum(rate(otelcol_processor_refused_spans[1m])) or vector(0)","unit":"spans/s"},{"title":"上报失败span数","queryQL":"sum(rate(otelcol_exporter_send_failed_spans[1m])) or vector(0)","unit":"spans/s"}],"uat":[{"title":"生成span数","queryQL":"sum(rate(processedSpans{service_namespace=\"uat\"}[1m])) or sum(rate(otelcol_receiver_accepted_spans[1m]))","unit":"spans/s"},{"title":"上报成功span数","queryQL":"sum(rate(otlp_exporter_exported{service_namespace=\"uat\"}[1m])) or sum(rate(otelcol_exporter_sent_spans[1m]))","unit":"spans/s"},{"title":"本地过载丢弃span数","queryQL":"sum(rate(otelcol_processor_refused_spans[1m])) or vector(0)","unit":"spans/s"},{"title":"上报失败span数","queryQL":"sum(rate(otelcol_exporter_send_failed_spans[1m])) or vector(0)","unit":"spans/s"}],"prod":[{"title":"生成span数","queryQL":"sum(rate(processedSpans{service_namespace=\"prod\"}[1m])) or sum(rate(otelcol_receiver_accepted_spans[1m]))","unit":"spans/s"},{"title":"上报成功span数","queryQL":"sum(rate(otlp_exporter_exported{service_namespace=\"prod\"}[1m])) or sum(rate(otelcol_exporter_sent_spans[1m]))","unit":"spans/s"},{"title":"本地过载丢弃span数","queryQL":"sum(rate(otelcol_processor_refused_spans[1m])) or vector(0)","unit":"spans/s"},{"title":"上报失败span数","queryQL":"sum(rate(otelcol_exporter_send_failed_spans[1m])) or vector(0)","unit":"spans/s"}],"pre":[{"title":"生成span数","queryQL":"sum(rate(processedSpans{service_namespace=\"pre\"}[1m])) or sum(rate(otelcol_receiver_accepted_spans[1m]))","unit":"spans/s"},{"title":"上报成功span数","queryQL":"sum(rate(otlp_exporter_exported{service_namespace=\"pre\"}[1m])) or sum(rate(otelcol_exporter_sent_spans[1m]))","unit":"spans/s"},{"title":"本地过载丢弃span数","queryQL":"sum(rate(otelcol_processor_refused_spans[1m])) or vector(0)","unit":"spans/s"},{"title":"上报失败span数","queryQL":"sum(rate(otelcol_exporter_send_failed_spans[1m])) or vector(0)","unit":"spans/s"}],"grey":[{"title":"生成span数","queryQL":"sum(rate(processedSpans{service_namespace=\"grey\"}[1m])) or sum(rate(otelcol_receiver_accepted_spans[1m]))","unit":"spans/s"},{"title":"上报成功span数","queryQL":"sum(rate(otlp_exporter_exported{service_namespace=\"grey\"}[1m])) or sum(rate(otelcol_exporter_sent_spans[1m]))","unit":"spans/s"},{"title":"本地过载丢弃span数","queryQL":"sum(rate(otelcol_processor_refused_spans[1m])) or vector(0)","unit":"spans/s"},{"title":"上报失败span数","queryQL":"sum(rate(otelcol_exporter_send_failed_spans[1m])) or vector(0)","unit":"spans/s"}]}'
     PaasQueryOptionConfig = '{"defaultSortOption":"qps_desc","defaultNumOption":"top10","sortOptions":[{"id":"qps_desc","name":"按 QPS 降序","sortBy":"QPS","sortType":"desc"},{"id":"err_desc","name":"按错误率降序","sortBy":"错误率","sortType":"desc"}],"numOptions":[{"id":"top10","name":"Top 10","num":10},{"id":"top20","name":"Top 20","num":20}],"displayOption":[{"title":"服务节点指标","remark":"选择调用图节点上展示的指标及聚合方式","options":[{"name":"QPS","label":"QPS","defaultFunc":"avg","funcList":[{"desc":"平均值","func":"avg"},{"desc":"最大值","func":"max"}]},{"name":"CPU使用率","label":"CPU使用率","defaultFunc":"max","funcList":[{"desc":"最大值","func":"max"},{"desc":"平均值","func":"avg"}]},{"name":"内存使用率","label":"内存使用率","defaultFunc":"max","funcList":[{"desc":"最大值","func":"max"},{"desc":"平均值","func":"avg"}]}]}]}'
 
     [ApolloProperties.ObserveDataServer]
@@ -269,6 +308,68 @@ data:
     Password = {{ .Values.secrets.nebulaPassword | quote }}
     Space = {{ .Values.secrets.nebulaSpace | quote }}
 
+    [AgentCollectorConfig]
+    DynamicConfig = '''
+    policies:
+      - name: trace-error-status-policy
+        type: status_code
+        status_code:
+          status_codes:
+            - ERROR
+      - name: slow-trace-latency-policy
+        type: latency
+        latency:
+          threshold_ms: 200
+      - name: rate-guarantee-default
+        type: rate_guarantee
+        rate_guarantee:
+          interval: 600
+      - name: probabilistic-default
+        type: probabilistic
+        probabilistic:
+          sampling_percentage: 50
+    '''
+    StaticConfig = '''
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+          http:
+            endpoint: 0.0.0.0:4318
+    processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_mib: 128
+        spike_limit_mib: 32
+      retroactive_sampling:
+        decision_wait: 5s
+        num_traces: 10000
+        expected_new_traces_per_sec: 100
+        coord_reporter_batch_size: 128
+        coord_reporter_batch_interval: 1s
+        coord_addr: coordinator:9000
+        record_sampled_policy: true
+        bloom_false_positives: 6000
+        decision_cache:
+          sampled_cache_size: 50000
+          non_sampled_cache_size: 50000
+      batch:
+        timeout: 2s
+        send_batch_size: 128
+    exporters:
+      otlp/gateway:
+        endpoint: otelcol-omni-gateway:4317
+        tls:
+          insecure: true
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [memory_limiter, retroactive_sampling, batch]
+          exporters: [otlp/gateway]
+    '''
+
     [ApolloProperties.MetricRegistryConfig]
     MetricUnit = '[{"name":"数量","code":"count_cat","units":[{"name":"无","code":"count"},{"name":"次/秒","code":"qps"},{"name":"个","code":"short"},{"name":"次","code":"times"},{"name":"条/秒","code":"records_per_sec"}]},{"name":"百分比","code":"percent_cat","units":[{"name":"百分比(0-100)","code":"percent"},{"name":"比例(0-1)","code":"percentunit"}]},{"name":"时间","code":"time_cat","units":[{"name":"毫秒(ms)","code":"ms"},{"name":"秒(s)","code":"s"},{"name":"微秒(us)","code":"us"},{"name":"纳秒(ns)","code":"ns"}]},{"name":"数据大小","code":"data_cat","units":[{"name":"字节(B)","code":"bytes"},{"name":"KB","code":"KB"},{"name":"MB","code":"MB"},{"name":"GB","code":"GB"},{"name":"B/s","code":"Bps"}]}]'
     SystemDefaultLabels = '[{"labelKey":"service_name","labelAlias":"服务名","source":"SYSTEM"},{"labelKey":"service_namespace","labelAlias":"环境","source":"SYSTEM"},{"labelKey":"service_instance_id","labelAlias":"实例","source":"SYSTEM"}]'
@@ -283,6 +384,7 @@ data:
         - "/appList"
         - "/apm"
         - "/trace"
+        - "/trace/config/static"
     - name: llm-monitor
       cname: LLM监控
       ops:
@@ -344,10 +446,6 @@ data:
       ops:
         - "/indicator/custom"
         - "/indicator/system"
-    - name: resource
-      cname: 资源管理
-      ops:
-        - "/resource/subscription"
     - name: recording-rules
       cname: 记录规则管理
       ops:

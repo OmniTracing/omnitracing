@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS `obs_ai_incident_analysis_record`
     `updated_at`             datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     `is_deleted`             bigint(20)   NOT NULL DEFAULT '0' COMMENT '逻辑删除',
     PRIMARY KEY (`id`),
-    KEY `uk_incident_id` (`incident_id`)
+    UNIQUE KEY `uk_incident_id` (`incident_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COMMENT='故障诊断分析记录(诊断状态+报告+Agent调度字段)';
 
 CREATE TABLE IF NOT EXISTS `obs_ai_message_record`
@@ -150,3 +150,9 @@ CREATE TABLE IF NOT EXISTS `obs_ai_message_feedback`
     KEY `idx_feedback_type` (`feedback_type`) COMMENT '索引:按反馈类型统计点赞率',
     KEY `idx_created_at` (`created_at`) COMMENT '索引:按时间趋势统计'
 ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COMMENT='Agent对话回答反馈记录';
+
+-- 默认开启故障自动根因诊断触发规则（幂等初始化，避免空规则表导致 NO_RULE_MATCH 静默丢弃告警）
+INSERT IGNORE INTO `obs_ai_diagnosis_rule`
+    (`id`, `policy_type`, `name`, `enabled`, `priority`, `conditions`, `action`, `description`)
+VALUES
+    (1, 'TRIGGER_RULE', 'default-auto-diagnosis', 1, 1000, NULL, 'proceed', '默认开启故障自动根因诊断');

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -36,7 +37,7 @@ public class PaasMetricServiceImpl implements PaasMetricService {
     public List<PaasMetricMapDTO> listMetriMapByPaasType() {
         List<PaasMetricDTO> list = this.listAllMetric();
         if (CollectionUtils.isEmpty(list)) {
-            return null;
+            return Collections.emptyList();
         }
         // 返回结果
         List<PaasMetricMapDTO> rt = new ArrayList<>();

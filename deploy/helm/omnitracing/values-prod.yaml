@@ -1,0 +1,28 @@
+# Production profile: per-pod Sidecar Collector with stdout -> shared volume + logrotate -> filelog/otlpjson -> Kafka
+telemetry:
+  mode: production
+  sidecar:
+    enabled: true
+    sharedLogPath: /data/log/shared-logs/app.log
+    corsAllowedOrigins:
+      - "https://omnitracing.example.com"
+    gatewayGrpcEndpoint: "otelcol-omni-gateway:4317"
+    gatewayHttpEndpoint: "http://otelcol-omni-gateway:4318"
+    coordAddr: "coordinator:9000"
+    kafkaBrokers:
+      - "kafka:9092"
+    kafkaLogsTopic: "apm_otlp_logs_ingester_topic"
+    healthCheckEndpoint: "0.0.0.0:50053"
+    tailingOffsetDir: "/app/log/filelog/tailing_offset"
+    sendQueueDir: "/app/log/filelog/output"
+    sendMetricQueueDir: "/data/applogs/otelcol-contrib/metric_output"
+    retroactiveSampling:
+      decisionWait: "15s"
+      numTraces: 100000
+      coordReporterBatchSize: 512
+      coordReporterBatchInterval: "1s"
+      bloomFalsePositives: 6000
+      sampledCacheSize: 25000
+
+topology:
+  mode: flink

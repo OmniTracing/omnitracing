@@ -69,6 +69,24 @@ class RuleFilterHandlerTest {
         verify(decisionRecordService).saveDecision(incident, decision);
     }
 
+    @Test
+    void shortCircuitsAndAuditsReuseDecisionWithoutTriggeringDuplicateRun() {
+        IncidentAnalysisDTO incident = incident();
+        DiagnosisDecision decision = DiagnosisDecision.builder()
+                .decision(DiagnosisDecisionEnum.REUSE)
+                .linkedSessionId("existing-conv-123")
+                .build();
+        when(decisionService.decide(incident)).thenReturn(decision);
+        AnalysisContext context = AnalysisContext.builder()
+                .incidentAnalysisDTO(incident)
+                .build();
+
+        assertFalse(handler.doHandle(context));
+
+        verify(decisionRecordService).saveDecision(incident, decision);
+        org.junit.jupiter.api.Assertions.assertEquals("existing-conv-123", context.getAiConversationId());
+    }
+
     private IncidentAnalysisDTO incident() {
         return IncidentAnalysisDTO.builder()
                 .incidentId("incident-001")

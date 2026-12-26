@@ -336,9 +336,13 @@ func (rt *Router) auth() gin.HandlerFunc {
 
 func (rt *Router) openAuth() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// open api auth
-		eagleEyeToken := c.GetHeader("eagleEyeToken")
-		if "" == eagleEyeToken || eagleEyeToken != conf.OpenApiConf.Token {
+		openToken := strings.TrimSpace(c.GetHeader("X-OpenApi-Token"))
+		if openToken == "" {
+			if authHeader := strings.TrimSpace(c.GetHeader("Authorization")); strings.HasPrefix(authHeader, "Bearer ") {
+				openToken = strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer "))
+			}
+		}
+		if openToken == "" || conf.OpenApiConf.Token == "" || openToken != conf.OpenApiConf.Token {
 			ginx.Bomb(http.StatusUnauthorized, "unauthorized")
 		}
 		// openapi携带用户名(非必须)

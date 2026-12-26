@@ -13,7 +13,7 @@ import { MINSTEP_AUTO } from '@/components/FilterHeader/config';
 
 function index() {
   const [filter, setFilter] = useState<any>({});
-  const [config, setConfig] = useState([]);
+  const [config, setConfig] = useState<unknown[]>([]);
   const [activeChart, setActiveChart] = useState<any>({});
   const [key, setKey] = useState(1);
   const urlQuery = useQuery();
@@ -47,10 +47,11 @@ function index() {
     if (!filter.namespace) {
       return;
     }
-    getMetricsMap({ env: filter.namespace }).then((res) => {
-      console.log(res);
-      setConfig(res);
-    });
+    getMetricsMap({ env: filter.namespace })
+      .then((res) => {
+        setConfig(Array.isArray(res) ? res : []);
+      })
+      .catch(() => setConfig([]));
   }, [filter.namespace]);
 
   useEffect(() => {

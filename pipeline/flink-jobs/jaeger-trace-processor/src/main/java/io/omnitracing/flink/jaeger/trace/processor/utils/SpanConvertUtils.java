@@ -9,7 +9,7 @@ import io.omnitracing.flink.jaeger.trace.processor.model.nebulagraph.RelationDet
 import io.omnitracing.flink.jaeger.trace.processor.model.nebulagraph.VertexDataModel;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.flink.util.CollectionUtil;
+import org.apache.commons.collections4.CollectionUtils;
 
 import java.util.HashMap;
 import java.util.List;
@@ -39,7 +39,7 @@ public class SpanConvertUtils {
                 RelationDetail relationDetail = generateDbRelation(span, serviceName);
                 relationDetails.add(relationDetail);
             } else if ("server".equals(spanKind)) {
-                if (CollectionUtil.isNullOrEmpty(span.getReferences())) {
+                if (CollectionUtils.isEmpty(span.getReferences())) {
                     continue;
                 }
 
@@ -97,7 +97,7 @@ public class SpanConvertUtils {
     }
 
     public static Span findParentSpan(Span span,Map<String,Span> spanMap) {
-        if (span == null || CollectionUtil.isNullOrEmpty(span.getReferences())) {
+        if (span == null || CollectionUtils.isEmpty(span.getReferences())) {
             return null;
         }
         //查询上游调用方

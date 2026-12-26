@@ -18,11 +18,17 @@ import { LOG_LEVEL_COLORS, FRONTEND_SEVERITY_COLORS, SPECIAL_FIELDS, HIDDEN_FIEL
 import { highlightText, highlightField, copyToClipboard, formatTime } from '../../utils';
 import { updateCurrentUrlWithParams } from '@/utils';
 import { FRONTEND_QUICK_FILTERS } from '../QueryBuilder';
+import {
+  FrontendDetailField,
+  FrontendDetailGroup,
+  FRONTEND_DETAIL_GROUP_FIELD_KEYS,
+  filterFrontendDetailGroups,
+} from './frontendDetailGroups';
 import styles from './LogItem.module.less';
 
-/** 前端日志 severity -> 中文 label 映射（复用 QueryBuilder 的 FRONTEND_QUICK_FILTERS，保证单一数据源） */
+/** 前端日志 severity_text -> 中文 label 映射（复用 QueryBuilder 的 FRONTEND_QUICK_FILTERS） */
 const FRONTEND_SEVERITY_LABELS: Record<string, string> = (() => {
-  const group = FRONTEND_QUICK_FILTERS.find((g) => g.field === 'severity');
+  const group = FRONTEND_QUICK_FILTERS.find((g) => g.field === 'severity_text' || g.field === 'severity');
   const map: Record<string, string> = {};
   group?.values.forEach((item) => {
     map[item.value] = item.label;
@@ -30,15 +36,27 @@ const FRONTEND_SEVERITY_LABELS: Record<string, string> = (() => {
   return map;
 })();
 
-/** 前端日志 tags.type -> 中文 label 映射（复用 QueryBuilder 的 FRONTEND_QUICK_FILTERS，保证单一数据源） */
+/** 前端日志 event.name -> 中文 label 映射（复用 QueryBuilder 的 FRONTEND_QUICK_FILTERS） */
 const FRONTEND_TYPE_LABELS: Record<string, string> = (() => {
-  const group = FRONTEND_QUICK_FILTERS.find((g) => g.field === 'tags.type');
+  const group = FRONTEND_QUICK_FILTERS.find((g) => g.field === 'event.name' || g.field === 'tags.type');
   const map: Record<string, string> = {};
   group?.values.forEach((item) => {
     map[item.value] = item.label;
   });
   return map;
 })();
+
+const formatFrontendSummaryLabel = (field: string, strValue: string): string | null => {
+  if (field === SPECIAL_FIELDS.SEVERITY || field === 'severity_text') {
+    const label = FRONTEND_SEVERITY_LABELS[strValue] || FRONTEND_SEVERITY_LABELS[strValue?.toUpperCase()];
+    return label ? `${label}（${strValue}）` : strValue;
+  }
+  if (field === 'event.name' || field === 'tags.type') {
+    const label = FRONTEND_TYPE_LABELS[strValue];
+    return label ? `${label}（${strValue}）` : strValue;
+  }
+  return null;
+};
 
 /** 长文本字段：内容超过阈值时截断展示，点"更多"查看完整内容 */
 const LONG_TEXT_FIELDS = ['_msg', 'tags.data', 'gen_ai.input-messages'];
@@ -103,102 +121,6 @@ const modalBlockLabelStyle: React.CSSProperties = {
   margin: '8px 0 6px',
 };
 
-interface FrontendDetailField {
-  key: string;
-  fallbackKeys?: string[];
-  span?: 1 | 2;
-  link?: boolean;
-  copyable?: boolean;
-}
-
-interface FrontendDetailGroup {
-  title: string;
-  rows: FrontendDetailField[][];
-}
-
-const FRONTEND_DETAIL_GROUPS: FrontendDetailGroup[] = [
-  {
-    title: '事件基础信息',
-    rows: [
-      [{ key: 'tags.level', fallbackKeys: ['level', SPECIAL_FIELDS.SEVERITY] }, { key: 'severity' }],
-      [{ key: 'service.name' }, { key: 'service.namespace' }],
-      [{ key: 'tags.plugin' }, { key: 'tags.type' }],
-      [{ key: '_time', fallbackKeys: [SPECIAL_FIELDS.TIME] }, { key: 'platform' }],
-      [{ key: 'scope.name' }, { key: 'scope.version' }],
-    ],
-  },
-  {
-    title: 'aegisSDK信息',
-    rows: [
-      [{ key: 'tags.aegis.scheme' }, { key: 'tags.aegis.version' }],
-      [{ key: 'tags.scheme' }, { key: 'tags.aegisv2_goto' }],
-    ],
-  },
-  {
-    title: '设备信息',
-    rows: [
-      [{ key: 'tags.aegisv2_userAgent', span: 2 }],
-      [{ key: 'tags.brand' }, { key: 'tags.browser' }],
-      [{ key: 'tags.browserVersion' }, { key: 'tags.device' }],
-      [{ key: 'tags.osVersion' }, { key: 'tags.platform' }],
-      [{ key: 'tags.sr' }, { key: 'tags.vp' }],
-    ],
-  },
-  {
-    title: '接口请求',
-    rows: [
-      [{ key: 'tags.url', span: 2, link: true }],
-      [{ key: 'tags.method' }, { key: 'tags.status' }],
-      [{ key: 'tags.duration' }, { key: 'tags.ret' }],
-      [{ key: 'tags.requestBy' }, { key: 'tags.requestType' }],
-      [{ key: 'tags.requestTime' }, { key: 'tags.responseTime' }],
-      [{ key: 'tags.connectTime' }, { key: 'tags.domainLookup' }],
-      [{ key: 'tags.preHandleTime' }, { key: 'tags.tcpAndRequestGap' }],
-      [{ key: 'tags.tlsTime' }, { key: 'tags.transferSize' }],
-      [{ key: 'tags.isHttps' }, { key: 'tags.isErr' }],
-      [{ key: 'network.protocol.name' }, { key: 'network.protocol.version' }],
-      [{ key: 'tags.nextHopProtocol' }, { key: 'url.scheme' }],
-      [{ key: 'tags.param', span: 2 }],
-      [{ key: 'tags.urlQuery', span: 2 }],
-      [{ key: 'tags.data', span: 2 }],
-    ],
-  },
-  {
-    title: 'IP与网络',
-    rows: [[{ key: 'tags.ip' }, { key: 'tags.netType' }]],
-  },
-  {
-    title: '页面 / 来源',
-    rows: [[{ key: 'tags.from', span: 2, link: true }], [{ key: 'tags.referer', span: 2, link: true }], [{ key: 'tags.view', span: 2 }]],
-  },
-  {
-    title: '用户身份',
-    rows: [[{ key: 'tags.aid' }, { key: 'tags.uid' }]],
-  },
-  {
-    title: 'Session与Trace',
-    rows: [
-      [
-        { key: 'tags.session.id', copyable: true },
-        { key: 'trace.sampled', fallbackKeys: ['tags.sampled'] },
-      ],
-      [{ key: 'tags.session', span: 2 }],
-      [
-        { key: 'tags.span', fallbackKeys: [SPECIAL_FIELDS.SPAN_ID], copyable: true },
-        { key: 'tags.trace', fallbackKeys: [SPECIAL_FIELDS.TRACE_ID], copyable: true },
-      ],
-    ],
-  },
-  {
-    title: '其他',
-    rows: [],
-  },
-];
-
-const FRONTEND_DETAIL_GROUP_FIELD_KEYS = new Set(
-  FRONTEND_DETAIL_GROUPS.flatMap((group) => group.rows.flatMap((row) => row.flatMap((field) => [field.key, ...(field.fallbackKeys || [])]))),
-);
-
 const chunkFrontendDetailFields = (fields: FrontendDetailField[]): FrontendDetailField[][] => {
   const rows: FrontendDetailField[][] = [];
   for (let i = 0; i < fields.length; i += 2) {
@@ -250,7 +172,7 @@ const LogItem = forwardRef<HTMLDivElement, LogItemProps>(
     // 记录当前触发菜单的 valueSpan 元素，用于判断是否点在了同一个字段上
     const activeValueElRef = React.useRef<HTMLElement | null>(null);
 
-    const severity = log.severity || log[SPECIAL_FIELDS.SEVERITY];
+    const severity = log.severity || log.severity_text || log[SPECIAL_FIELDS.SEVERITY];
     // 前端监控日志的 severity 取值与后端不同，需要按 FRONTEND_SEVERITY_COLORS 区分颜色
     const levelColor = severity
       ? feType === 'frontend'
@@ -258,12 +180,13 @@ const LogItem = forwardRef<HTMLDivElement, LogItemProps>(
         : LOG_LEVEL_COLORS[severity] || LOG_LEVEL_COLORS[severity?.toUpperCase()]
       : undefined;
     const traceId = log[SPECIAL_FIELDS.TRACE_ID];
-    const traceSampled = (log as any)['trace.sampled'] === true && traceId;
-    const sessionId = log['tags.session.id'];
-    const frontendUid = log['tags.uid'];
-    const frontendType = log['tags.type'];
-    const isFrontendApi = feType === 'frontend' && (frontendType === 'api' || frontendType === 'sse');
-    const isFrontendAssetsSpeed = feType === 'frontend' && frontendType === 'assets_speed';
+    const sampledRaw = (log as Record<string, unknown>)['trace.sampled'];
+    const traceSampled = (sampledRaw === true || sampledRaw === 'true') && Boolean(traceId);
+    const sessionId = log['session.id'] || log['tags.session.id'];
+    const frontendUid = log['user.id'] || log['tags.uid'];
+    const frontendEventName = log['event.name'] || log['event_name'] || log['tags.type'];
+    const isFrontendApi = feType === 'frontend' && (frontendEventName === 'browser.http' || frontendEventName === 'api' || frontendEventName === 'sse');
+    const isFrontendAssetsSpeed = feType === 'frontend' && (frontendEventName === 'browser.resource' || frontendEventName === 'assets_speed');
 
     // 切换展开状态
     const toggleExpand = useCallback(() => {
@@ -489,16 +412,10 @@ const LogItem = forwardRef<HTMLDivElement, LogItemProps>(
 
       const strValue = typeof value === 'object' ? JSON.stringify(value) : String(value);
 
-      // 前端日志的 severity 仅在摘要行展示为中文 label（原数据），详情区保持原始值
-      if (feType === 'frontend' && field === SPECIAL_FIELDS.SEVERITY && !inDetail) {
-        const label = FRONTEND_SEVERITY_LABELS[strValue] || FRONTEND_SEVERITY_LABELS[strValue?.toUpperCase()];
-        return label ? `${label}（${strValue}）` : strValue;
-      }
-
-      // 前端日志的 tags.type 仅在摘要行展示为中文 label（原数据），详情区保持原始值
-      if (feType === 'frontend' && field === 'tags.type' && !inDetail) {
-        const label = FRONTEND_TYPE_LABELS[strValue];
-        return label ? `${label}（${strValue}）` : strValue;
+      // 前端日志的 severity_text / event.name 仅在摘要行展示中文 label，详情区保持原始值
+      if (feType === 'frontend' && !inDetail) {
+        const formattedLabel = formatFrontendSummaryLabel(field, strValue);
+        if (formattedLabel !== null) return formattedLabel;
       }
 
       // 长文本字段（_msg / tags.data / gen_ai.input-messages）：超过阈值时截断并显示"更多"
@@ -576,8 +493,8 @@ const LogItem = forwardRef<HTMLDivElement, LogItemProps>(
         return formatTime(strValue);
       }
 
-      // 前端 API 的 tags.duration 追加 ms
-      if (field === 'tags.duration') {
+      // 前端耗时字段追加 ms
+      if (field === 'duration_ms' || field === 'tags.duration') {
         return `${strValue}ms`;
       }
 
@@ -637,7 +554,7 @@ const LogItem = forwardRef<HTMLDivElement, LogItemProps>(
       const strValue = typeof value === 'object' ? JSON.stringify(value) : String(value);
       const hasBuiltinCopy = dataKey === SPECIAL_FIELDS.TRACE_ID || dataKey === SPECIAL_FIELDS.SPAN_ID;
       const content =
-        field.link && /^https?:\/\//.test(strValue) ? (
+        field.mode === 'link' && /^https?:\/\//.test(strValue) ? (
           <>
             <a href={strValue} target='_blank' rel='noreferrer' onClick={(e) => e.stopPropagation()} title='打开链接'>
               <LinkOutlined className={styles.frontendDetailLinkIcon} />
@@ -651,7 +568,7 @@ const LogItem = forwardRef<HTMLDivElement, LogItemProps>(
       return (
         <span className={styles.valueSpan} title='单击可复制 / 检索 / 格式化' onClick={(e) => openSelectionMenu(e, dataKey, value)}>
           {content}
-          {field.copyable && !hasBuiltinCopy && (
+          {field.mode === 'copyable' && !hasBuiltinCopy && (
             <Button
               type='text'
               size='small'
@@ -708,8 +625,7 @@ const LogItem = forwardRef<HTMLDivElement, LogItemProps>(
     const renderFrontendDetails = () => {
       const otherRows = getFrontendOtherRows();
       const message = log[SPECIAL_FIELDS.MESSAGE] ?? log.message;
-      const showInterfaceRequestGroup = isFrontendApi || isFrontendAssetsSpeed;
-      const groups = showInterfaceRequestGroup ? FRONTEND_DETAIL_GROUPS : FRONTEND_DETAIL_GROUPS.filter((group) => group.title !== '接口请求');
+      const groups = filterFrontendDetailGroups(frontendEventName);
       return (
         <div className={styles.frontendDetails}>
           <div className={styles.frontendMessageRow}>
@@ -748,18 +664,13 @@ const LogItem = forwardRef<HTMLDivElement, LogItemProps>(
         return true;
       });
 
-      // 前端 API 日志：追加 tags.url 和 tags.duration，并确保 tags.status 在 tags.url 后面
+      // 前端 API 日志：追加标准 OTel 接口字段（兼容历史 tags.*）
       if (isFrontendApi) {
-        if (!fields.includes('tags.url')) fields = [...fields, 'tags.url'];
-        if (!fields.includes('tags.status')) fields = [...fields, 'tags.status'];
-        if (!fields.includes('tags.duration')) fields = [...fields, 'tags.duration'];
-
-        const urlIndex = fields.indexOf('tags.url');
-        const statusIndex = fields.indexOf('tags.status');
-        if (urlIndex !== -1 && statusIndex !== -1 && statusIndex < urlIndex) {
-          const withoutStatus = fields.filter((f) => f !== 'tags.status');
-          const nextUrlIndex = withoutStatus.indexOf('tags.url');
-          fields = [...withoutStatus.slice(0, nextUrlIndex + 1), 'tags.status', ...withoutStatus.slice(nextUrlIndex + 1)];
+        const urlField = log['url.path'] != null ? 'url.path' : 'tags.url';
+        const statusField = log['http.response.status_code'] != null ? 'http.response.status_code' : 'tags.status';
+        const durField = log['duration_ms'] != null ? 'duration_ms' : 'tags.duration';
+        for (const extra of [urlField, statusField, durField]) {
+          if (!fields.includes(extra)) fields = [...fields, extra];
         }
       }
 

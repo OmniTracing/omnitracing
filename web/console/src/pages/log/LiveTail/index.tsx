@@ -6,6 +6,7 @@ import QueryBuilder from '../LogSearch/components/QueryBuilder';
 import { useFieldConfig } from '../LogSearch/hooks/useFieldConfig';
 import { buildLogQuery, buildFieldFilter } from '../LogSearch/utils';
 import { LogFilter, LogEntry, LogQueryStreamItem } from '../LogSearch/types';
+import { getAuthHeaders } from '@/services/log';
 import styles from './index.module.less';
 
 interface LiveTailProps {
@@ -114,9 +115,7 @@ const LiveTail: React.FC<LiveTailProps> = ({ filter, active = false, feType = 'b
 
         const response = await fetch('/api/n9e/log/tail', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
+          headers: getAuthHeaders(),
           body: JSON.stringify(params),
           signal: controller.signal,
         });

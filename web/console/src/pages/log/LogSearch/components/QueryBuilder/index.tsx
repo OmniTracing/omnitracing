@@ -45,40 +45,29 @@ export interface IQuickFilterGroup {
   values: IQuickFilterItem[];
 }
 
-/** 前端监控快捷筛选配置（tags.type + level） */
+/** 前端监控快捷筛选配置（纯社区 OTel Events: event.name + severity_text） */
 export const FRONTEND_QUICK_FILTERS: IQuickFilterGroup[] = [
   {
-    field: 'tags.type',
-    label: 'type',
+    field: 'event.name',
+    label: 'event',
     values: [
-      { value: 'normal', label: '普通日志' },
-      { value: 'pv', label: '页面访问' },
-      { value: 'api', label: 'API 调用日志' },
-      { value: 'custom_time', label: '自定义测速' },
-      { value: 'custom_event', label: '自定义事件' },
-      { value: 'assets_speed', label: '静态资源测速' },
-      { value: 'page_performance', label: '页面性能测速' },
-      { value: 'web_vitals', label: 'Web Vitals 指标' },
-      { value: 'sdk_error', label: 'SDK 自身错误' },
-      { value: 'session', label: 'Session 生命周期日志' },
-      { value: 'sse', label: 'SSE 日志' },
+      { value: 'browser.page_view', label: '页面访问' },
+      { value: 'browser.http', label: 'API 调用' },
+      { value: 'browser.resource', label: '静态资源' },
+      { value: 'browser.navigation', label: '页面性能' },
+      { value: 'browser.web_vital', label: 'Web Vitals' },
+      { value: 'browser.user_interaction', label: '用户交互' },
+      { value: 'session.start', label: 'Session 会话' },
+      { value: 'exception', label: '异常错误' },
     ],
   },
   {
-    field: 'severity',
+    field: 'severity_text',
     label: 'severity',
     values: [
-      { value: 'INFO', label: 'info日志' },
-      { value: 'ERROR', label: '通用错误' },
-      { value: 'PROMISE_ERROR', label: 'Promise 错误' },
-      { value: 'AJAX_ERROR', label: 'AJAX 请求错误' },
-      { value: 'SCRIPT_ERROR', label: 'js加载错误' },
-      { value: 'IMAGE_ERROR', label: '图片加载错误' },
-      { value: 'CSS_ERROR', label: 'CSS 加载错误' },
-      { value: 'MEDIA_ERROR', label: '媒体资源错误' },
-      { value: 'WEBSOCKET_ERROR', label: 'WebSocket 错误' },
-      { value: 'BLANK_SCREEN', label: '白屏' },
-      { value: 'CUSTOM_ERROR', label: '自定义错误' },
+      { value: 'INFO', label: '正常日志' },
+      { value: 'WARN', label: '警告日志' },
+      { value: 'ERROR', label: '错误日志' },
     ],
   },
 ];

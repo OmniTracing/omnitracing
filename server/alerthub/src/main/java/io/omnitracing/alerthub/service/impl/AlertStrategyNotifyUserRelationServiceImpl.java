@@ -18,6 +18,7 @@ import io.omnitracing.alerthub.exception.BizException;
 import io.omnitracing.alerthub.repository.domain.AlertStrategyNotifyUserRelationPO;
 import io.omnitracing.alerthub.repository.domain.HisIncidentRespondersPO;
 import io.omnitracing.alerthub.repository.mapper.AlertStrategyNotifyUserRelationMapper;
+import io.omnitracing.alerthub.service.AlertHubAsyncEsSyncService;
 import io.omnitracing.alerthub.service.AlertNotifyService;
 import io.omnitracing.alerthub.service.AlertStrategyNotifyUserRelationService;
 import io.omnitracing.alerthub.service.AlertTemplateService;
@@ -62,6 +63,9 @@ public class AlertStrategyNotifyUserRelationServiceImpl extends ServiceImpl<Aler
     private ApolloApplicationConfig apolloApplicationConfig;
     @Autowired
     private IncidentRespondersService incidentRespondersService;
+
+    @Autowired
+    private AlertHubAsyncEsSyncService alertHubAsyncEsSyncService;
     @Autowired
     private AlertNotifyService alertNotifyService;
     @Autowired
@@ -149,6 +153,7 @@ public class AlertStrategyNotifyUserRelationServiceImpl extends ServiceImpl<Aler
             newHisIncidentList.add(hisIncidentRespondersPO);
         }
         incidentRespondersService.saveBatch(newHisIncidentList);
+        alertHubAsyncEsSyncService.syncIncidentByIncidentIdAsync(incidentId);
         //新人发送告警通知
         try {
             IncidentInfoVO incidentInfo = incidentService.getIncidentInfo(incidentId);

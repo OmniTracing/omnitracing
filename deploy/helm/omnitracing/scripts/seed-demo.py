@@ -23,13 +23,13 @@ def post_json(url: str, payload, headers=None, timeout: int = 10):
         return resp.status, resp.read().decode("utf-8", errors="replace")
 
 
-def _build_http_metrics(now_ns: str, start_ns: str, spec: tuple, batch: int) -> list:
+def _build_http_metrics(now_ns: str, start_ns: str, spec: tuple, batch: int, ns: str) -> list:
     svc, rps, p95, err_rate, jvm_cpu, sys_cpu, mem_util, threads = spec
     inst = f"{svc}-pod-1"
-    base = [_kv("service_name", svc), _kv("service_namespace", "default"), _kv("service_instance_id", inst)]
+    base = [_kv("service_name", svc), _kv("service_namespace", ns), _kv("service_instance_id", inst)]
     http = base + [_kv("http_route", "/api/v1/orders"), _kv("http_method", "POST"),
                    _kv("biz_result_code", "0"), _kv("abnormal", "false")]
-    err = [_kv("service", svc), _kv("service_namespace", "default")]
+    err = [_kv("service", svc), _kv("service_namespace", ns)]
     cnt = int(rps * 15 * batch)
     dur_sum = float(cnt * p95 * 0.6)
     errs = int((2 if svc == "payment-service" else 0) * batch)
@@ -62,45 +62,90 @@ def _build_http_metrics(now_ns: str, start_ns: str, spec: tuple, batch: int) -> 
     ]
 
 
-def seed_otlp_metrics(base: str, batch: int = 1, start_ns: str | None = None):
+def _build_paas_metrics(now_ns: str, ns: str) -> list:
+    specs = [
+        ("CDB", "cpu_use_rate", "mysql-demo-01", 24.6),
+        ("CDB", "memory_use_rate", "mysql-demo-01", 58.2),
+        ("CDB", "mysql_connections", "mysql-demo-01", 32.0),
+        ("CDB", "mysql_qps", "mysql-demo-01", 185.4),
+        ("CDB", "slow_queries", "mysql-demo-01", 2.0),
+        ("REDIS", "redis_used_memory", "redis-demo-01", 67108864.0),
+        ("REDIS", "redis_qps", "redis-demo-01", 420.5),
+        ("ES", "es_cluster_status", "es-demo-01", 1.0),
+        ("CKAFKA", "kafka_consumer_lag", "kafka-demo-01", 12.0),
+    ]
+    return [
+        {
+            "name": f"paas_metric_gauge_{ptype}_{mname}",
+            "gauge": {
+                "dataPoints": [{
+                    "timeUnixNano": now_ns,
+                    "asDouble": val,
+                    "attributes": [_kv("instance_id", iid), _kv("service_namespace", ns)],
+                }]
+            },
+        }
+        for ptype, mname, iid, val in specs
+    ]
+
+
+def seed_otlp_metrics(base: str, batch: int = 1, start_ns: str | None = None, ns: str = "demo"):
     now_ns = str(int(time.time() * 1e9))
     start_ns = start_ns or str(int((time.time() - 60) * 1e9))
     services = [
-        ("api-gateway", 142, 48.5, 0.012, 0.32, 0.45, 0.61, 48),
-        ("order-service", 96, 82.3, 0.035, 0.41, 0.52, 0.68, 64),
-        ("payment-service", 64, 126.7, 0.048, 0.58, 0.63, 0.74, 72),
-        ("inventory-service", 78, 34.2, 0.008, 0.24, 0.35, 0.55, 36),
+        ("frontend", 168, 42.3, 0.009, 0.28, 0.39, 0.54, 42),
+        ("product-catalog", 112, 24.5, 0.004, 0.19, 0.31, 0.44, 28),
+        ("recommendation", 88, 53.8, 0.011, 0.31, 0.42, 0.52, 34),
+        ("ad", 74, 38.6, 0.007, 0.26, 0.36, 0.49, 32),
+        ("currency", 136, 12.1, 0.002, 0.14, 0.22, 0.31, 18),
+        ("payment", 64, 126.7, 0.048, 0.58, 0.63, 0.74, 72),
+        ("ai-assistant-service", 24, 210.4, 0.015, 0.35, 0.48, 0.62, 40),
     ]
     rms = [{
         "resource": {"attributes": [
-            _kv("service.name", s[0]), _kv("service.namespace", "default"),
-            _kv("service.instance.id", f"{s[0]}-pod-1"), _kv("deployment.environment", "demo"),
+            _kv("service.name", s[0]), _kv("service.namespace", ns),
+            _kv("service.instance.id", f"{s[0]}-pod-1"), _kv("deployment.environment", ns),
         ]},
         "scopeMetrics": [{"scope": {"name": "omnitracing-demo"},
-                          "metrics": _build_http_metrics(now_ns, start_ns, s, batch)}],
+                          "metrics": _build_http_metrics(now_ns, start_ns, s, batch, ns)}],
     } for s in services]
+    host_attrs = [_kv("ident", "lima-rancher-desktop"), _kv("service_namespace", ns)]
+    rms.append({
+        "resource": {"attributes": [_kv("service.name", "host-agent"), _kv("service.namespace", ns)]},
+        "scopeMetrics": [{"scope": {"name": "omnitracing-host"}, "metrics": [
+            {"name": "cpu_usage_active", "unit": "%", "gauge": {"dataPoints": [{"timeUnixNano": now_ns, "asDouble": 18.5, "attributes": host_attrs}]}},
+            {"name": "cpu_usage_idle", "unit": "%", "gauge": {"dataPoints": [{"timeUnixNano": now_ns, "asDouble": 81.5, "attributes": host_attrs}]}},
+            {"name": "mem_used_percent", "unit": "%", "gauge": {"dataPoints": [{"timeUnixNano": now_ns, "asDouble": 64.2, "attributes": host_attrs}]}},
+        ]}],
+    })
+    rms.append({
+        "resource": {"attributes": [_kv("service.name", "paas-exporter"), _kv("service.namespace", ns)]},
+        "scopeMetrics": [{"scope": {"name": "omnitracing-paas"}, "metrics": _build_paas_metrics(now_ns, ns)}],
+    })
     status, _ = post_json(f"{base}/v1/metrics", {"resourceMetrics": rms})
-    print(f"[metrics] batch={batch} POST /v1/metrics -> {status}")
+    print(f"[metrics] batch={batch} ns={ns} POST /v1/metrics -> {status}")
 
 
-def seed_otlp_logs(base: str):
+def seed_otlp_logs(base: str, ns: str = "demo"):
     now_ns = str(int(time.time() * 1e9))
     entries = [
-        ("api-gateway", "INFO", "Routed POST /api/v1/orders to order-service"),
-        ("order-service", "INFO", "Created order ord-20261223-001 for user demo"),
-        ("payment-service", "WARN", "Payment gateway latency elevated: 126ms"),
-        ("payment-service", "ERROR", "Payment retry exhausted for order ord-20261223-002 (timeout)"),
-        ("inventory-service", "INFO", "Reserved 2 units of SKU-1042"),
+        ("frontend", "INFO", "Served GET /api/products in 18ms (200 OK)"),
+        ("frontend", "INFO", "Dispatched checkout request to payment service"),
+        ("product-catalog", "INFO", "Fetched product OLJCESPC7Z from catalog cache"),
+        ("recommendation", "INFO", "Generated 4 recommendations for session demo"),
+        ("ad", "INFO", "Targeted ad request received for binoculars"),
+        ("payment", "WARN", "Payment gateway latency elevated: 126ms"),
+        ("payment", "ERROR", "Payment retry exhausted for order ord-demo-002 (timeout)"),
     ]
     rls = [{
-        "resource": {"attributes": [_kv("service.name", svc), _kv("service.namespace", "default")]},
+        "resource": {"attributes": [_kv("service.name", svc), _kv("service.namespace", ns)]},
         "scopeLogs": [{"logRecords": [{
             "timeUnixNano": now_ns, "severityText": sev, "body": {"stringValue": msg},
             "attributes": [_kv("trace_id", DEMO_TRACE_ID), _kv("service_name", svc)],
         }]}],
     } for svc, sev, msg in entries]
     status, _ = post_json(f"{base}/v1/logs", {"resourceLogs": rls})
-    print(f"[logs] POST /v1/logs -> {status}")
+    print(f"[logs] ns={ns} POST /v1/logs -> {status}")
 
 
 def _build_llm_spans(now_ns: int) -> list:
@@ -144,41 +189,43 @@ def _build_llm_spans(now_ns: int) -> list:
     ]
 
 
-def seed_otlp_traces(base: str):
+def seed_otlp_traces(base: str, ns: str = "demo"):
     now_ns = int(time.time() * 1e9)
     specs = [
-        ("api-gateway", "1111111111111111", "", "POST /api/v1/orders", 0, 180_000_000, 1),
-        ("order-service", "2222222222222222", "1111111111111111", "OrderController.create", 10_000_000, 160_000_000, 1),
-        ("inventory-service", "3333333333333333", "2222222222222222", "Inventory.reserve", 25_000_000, 45_000_000, 1),
-        ("payment-service", "4444444444444444", "2222222222222222", "Payment.charge", 75_000_000, 85_000_000, 2),
+        ("frontend", "1111111111111111", "", "GET /api/products", 0, 180_000_000, 1),
+        ("recommendation", "2222222222222222", "1111111111111111", "Recommendation.list", 10_000_000, 160_000_000, 1),
+        ("product-catalog", "3333333333333333", "2222222222222222", "ProductCatalog.get", 25_000_000, 45_000_000, 1),
+        ("payment", "4444444444444444", "1111111111111111", "Payment.charge", 75_000_000, 85_000_000, 2),
     ]
     rss = []
     for svc, sid, pid, name, off_ns, dur_ns, code in specs:
         s_ns, e_ns = now_ns + off_ns, now_ns + off_ns + dur_ns
-        attrs = [_kv("http.route", "/api/v1/orders"), _kv("http.status_code", "500" if code == 2 else "200", "intValue")]
+        attrs = [_kv("http.route", "/api/products"), _kv("http.status_code", "500" if code == 2 else "200", "intValue")]
         span = {"traceId": DEMO_TRACE_ID, "spanId": sid, "name": name, "kind": 2,
                 "startTimeUnixNano": str(s_ns), "endTimeUnixNano": str(e_ns), "attributes": attrs,
                 "status": {"code": code, "message": "upstream timeout" if code == 2 else ""}}
         if pid:
             span["parentSpanId"] = pid
-        rss.append({"resource": {"attributes": [_kv("service.name", svc), _kv("service.namespace", "default")]},
+        rss.append({"resource": {"attributes": [_kv("service.name", svc), _kv("service.namespace", ns)]},
                     "scopeSpans": [{"spans": [span]}]})
-    rss.append({"resource": {"attributes": [_kv("service.name", "ai-assistant-service"), _kv("service.namespace", "default")]},
-                "scopeSpans": [{"spans": _build_llm_spans(now_ns)}]})
+    for llm_svc in ("frontend", "ai-assistant-service"):
+        rss.append({"resource": {"attributes": [_kv("service.name", llm_svc), _kv("service.namespace", ns)]},
+                    "scopeSpans": [{"spans": _build_llm_spans(now_ns)}]})
     status, _ = post_json(f"{base}/v1/traces", {"resourceSpans": rss})
-    print(f"[traces] POST /v1/traces -> {status}")
+    print(f"[traces] ns={ns} POST /v1/traces -> {status}")
 
 
 if __name__ == "__main__":
     otlp_http = os.environ.get("OTLP_HTTP_URL", "http://127.0.0.1:4318")
+    ns = os.environ.get("DEMO_NAMESPACE", "demo")
     batches = int(os.environ.get("DEMO_BATCHES", "1"))
     interval_s = int(os.environ.get("DEMO_INTERVAL_S", "0"))
     start_ns = str(int((time.time() - 60) * 1e9))
     try:
         for b in range(1, batches + 1):
-            seed_otlp_metrics(otlp_http, batch=b, start_ns=start_ns)
-            seed_otlp_logs(otlp_http)
-            seed_otlp_traces(otlp_http)
+            seed_otlp_metrics(otlp_http, batch=b, start_ns=start_ns, ns=ns)
+            seed_otlp_logs(otlp_http, ns=ns)
+            seed_otlp_traces(otlp_http, ns=ns)
             if b < batches and interval_s > 0:
                 time.sleep(interval_s)
     except urllib.error.HTTPError as e:

@@ -14,6 +14,9 @@ secrets:
   openaiEndpoint: ""
   openaiToken: ""
   openaiModel: "gpt-4o-mini"
+  deepseekBaseUrl: "https://api.deepseek.com/v1"
+  deepseekApiKey: ""
+  deepseekModel: "deepseek-chat"
 
 infra:
   mysql:
@@ -55,6 +58,12 @@ infra:
     ingesterImage: jaegertracing/jaeger-ingester:1.62.0
     queryImage: jaegertracing/jaeger-query:1.62.0
     kafkaTopic: "jaeger-spans"
+    es:
+      version: 7
+      numShards: 1
+      numReplicas: 0
+      useAliases: true
+      createIndexTemplates: false
     resources: {}
   nebula:
     enabled: true
@@ -100,6 +109,7 @@ apps:
     image: omnitracing/observe-data-server:demo
     replicas: 1
     javaOpts: "-Xms96m -Xmx256m -XX:MaxMetaspaceSize=128m"
+    esTraceIndex: "jaeger-span-read"
     resources: {}
   dataApiServer:
     enabled: true
@@ -112,6 +122,9 @@ apps:
     image: omnitracing/alerthub:demo
     replicas: 1
     javaOpts: "-Xms96m -Xmx256m -XX:MaxMetaspaceSize=128m"
+    esSyncMode: "async"
+    esIncidentIndex: "alerthub-incident"
+    esEventIndex: "alerthub-event"
     resources: {}
   dataCollector:
     enabled: true
@@ -124,8 +137,77 @@ apps:
     image: omnitracing/observation-ai:demo
     replicas: 1
     javaOpts: "-Xms96m -Xmx256m -XX:MaxMetaspaceSize=128m"
+    agentProvider: "davis"
+    agentEndpoint: "http://davis-agent:8090"
+    workflowEnabled: true
+    workflowProvider: "davis"
+    workflowEndpoint: "http://davis-agent:8090"
     resources: {}
+  davisAgent:
+    enabled: true
+    image: omnitracing/davis-agent:demo
+    replicas: 1
+    maxLlmCalls: 12
+    sessionTtlHours: 24
+    resources: {}
+
+topology:
+  mode: lightweight
+  lightweight:
+    enabled: true
+    image: omnitracing/topology-processor-lite:demo
+    replicas: 1
+    kafkaTopic: "jaeger-spans"
+    kafkaGroupId: "omnitracing-jaeger-topology"
+    windowSeconds: 10
+    maxBufferedSpans: 10000
+    javaOpts: "-Xms24m -Xmx64m -XX:MaxMetaspaceSize=48m -XX:MaxDirectMemorySize=32m -Xss256k -XX:+UseSerialGC"
+    resources: {}
+  flink:
+    enabled: true
+    image: flink:1.20.1-java17
+    taskManagerReplicas: 1
+    taskSlots: 4
+    jobManagerMemory: "640m"
+    taskManagerMemory: "960m"
+    jobManagerResources: {}
+    taskManagerResources: {}
 
 ingress:
   enabled: true
   className: traefik
+
+javaAgent:
+  enabled: false
+  image: omnitracing/javaagent-poc:1.33.7
+  namespace: demo
+  otlpEndpoint: http://otelcol-omni-agent:4317
+
+# Dual-mode telemetry ingestion:
+#   - lite: direct OTLP gRPC/HTTP push from app to collector (no per-pod sidecar required)
+#   - production: app writes OTLP JSON via OTEL_LOGS_EXPORTER=experimental-otlp/stdout -> shared volume + logrotate ->
+#                 pod sidecar otelcol-omni-agent (filelog/json_stdout -> otlpjson -> kafka/log with persistent file_storage)
+telemetry:
+  mode: lite
+  sidecar:
+    enabled: false
+    sharedLogPath: /data/log/shared-logs/app.log
+    corsAllowedOrigins:
+      - "https://omnitracing.example.com"
+    gatewayGrpcEndpoint: "otelcol-omni-gateway:4317"
+    gatewayHttpEndpoint: "http://otelcol-omni-gateway:4318"
+    coordAddr: "coordinator:9000"
+    kafkaBrokers:
+      - "kafka:9092"
+    kafkaLogsTopic: "apm_otlp_logs_ingester_topic"
+    healthCheckEndpoint: "0.0.0.0:50053"
+    tailingOffsetDir: "/app/log/filelog/tailing_offset"
+    sendQueueDir: "/app/log/filelog/output"
+    sendMetricQueueDir: "/data/applogs/otelcol-contrib/metric_output"
+    retroactiveSampling:
+      decisionWait: "15s"
+      numTraces: 100000
+      coordReporterBatchSize: 512
+      coordReporterBatchInterval: "1s"
+      bloomFalsePositives: 6000
+      sampledCacheSize: 25000

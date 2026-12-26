@@ -149,7 +149,8 @@ CREATE TABLE hub_his_alerts
     deleted           char(1)         not null default 'n',
     PRIMARY KEY (id),
     UNIQUE KEY (group_id, alert_id),
-    KEY (hash)
+    KEY (hash),
+    KEY index_start_time_group_id_create_at (start_time, group_id, create_at)
 ) ENGINE = InnoDB AUTO_INCREMENT=1
   DEFAULT CHARSET = utf8mb4;
 
@@ -415,17 +416,4 @@ insert into hub_alert_template_biz_group (template_id,biz_group_id) values (6,3)
 insert into hub_alert_template_biz_group (template_id,biz_group_id) values (7,3);
 insert into hub_alert_template_biz_group (template_id,biz_group_id) values (8,3);
 insert into hub_alert_template_biz_group (template_id,biz_group_id) values (9,3);
-
-CREATE TABLE `hub_subscribe_resource` (
-  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
-  `resource_name` varchar(300) DEFAULT '' COMMENT '资源名称',
-  `resource_type` varchar(60) DEFAULT '' COMMENT '资源类型',
-  `user_id` bigint(20) unsigned DEFAULT '0' COMMENT '用户id',
-  `deleted` varchar(1) NOT NULL DEFAULT 'n' COMMENT '是否删除（y,n）',
-  `create_at` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  `create_by` varchar(20) DEFAULT '' COMMENT '创建人',
-  `update_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  `update_by` varchar(20) DEFAULT '' COMMENT '最近更新人',
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8 COMMENT='资源订阅表';
 

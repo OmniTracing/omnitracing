@@ -12,6 +12,7 @@ import lombok.Getter;
 public enum AgentTypeEnum {
 
     KNOT("knot","knot平台"),
+    DAVIS("davis","Davis SRE智能体"),
     ;
 
     String code;

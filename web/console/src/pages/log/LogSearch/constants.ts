@@ -73,8 +73,8 @@ export const SIDER_DEFAULT_FIELDS = [
 /** 默认显示的字段 */
 export const DEFAULT_VISIBLE_FIELDS = [SPECIAL_FIELDS.TIME, SPECIAL_FIELDS.SEVERITY, SPECIAL_FIELDS.MESSAGE];
 
-/** 前端日志默认显示的字段（tags.type 位于 _msg 之前） */
-export const FRONTEND_DEFAULT_VISIBLE_FIELDS = [SPECIAL_FIELDS.TIME, SPECIAL_FIELDS.SEVERITY, 'tags.type', SPECIAL_FIELDS.MESSAGE];
+/** 前端日志默认显示的字段（标准 OTel event.name 位于 _msg 之前） */
+export const FRONTEND_DEFAULT_VISIBLE_FIELDS = [SPECIAL_FIELDS.TIME, 'severity_text', 'event.name', SPECIAL_FIELDS.MESSAGE];
 
 /** 隐藏字段列表 - 不在可选字段列表和日志内容中展示 */
 export const HIDDEN_FIELDS = ['idx', '_time'] as const;

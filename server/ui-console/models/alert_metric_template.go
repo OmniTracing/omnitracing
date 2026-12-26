@@ -259,7 +259,7 @@ func ListMetricTemplateGroupByType(ctx *ctx.Context, types []string) (map[string
 
 func GetMetricGroupTemplateById(ctx *ctx.Context, id int64) (*AlertRuleTemplate, error) {
 	var lst []*AlertRuleTemplate
-	err := DB(ctx).Where("id = ? and deleted = 'n' ", id).Find(&lst).Error
+	err := DB(ctx).Where("id = ? and deleted = 0 ", id).Find(&lst).Error
 	if err != nil {
 		return nil, err
 	}

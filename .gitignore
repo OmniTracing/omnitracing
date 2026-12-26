@@ -40,6 +40,7 @@ bin/
 *.war
 *.ear
 *.nar
+dependency-reduced-pom.xml
 .mvn/wrapper/maven-wrapper.jar
 .gradle/
 *.hprof

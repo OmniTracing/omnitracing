@@ -41,12 +41,27 @@ public class SampledTraceIdBloomStorage{
         if (localSampledTraceIdBloom.contain(time)) {
             return localSampledTraceIdBloom.checkTraceIdSample(traceId, time);
         }
-        try{
-            return redissonClient.getBloomFilter(getMinutesKey(time)).contains(traceId);
-        }catch (Exception e){
-            log.error("redisson client check sampled traceId exception, e:{}", e.getMessage(), e);
+        try {
+            RBloomFilter<Object> bloom = redissonClient.getBloomFilter(getMinutesKey(time));
+            if (!bloom.isExists()) {
+                return false;
+            }
+            return bloom.contains(traceId);
+        } catch (Exception e) {
+            log.warn("redisson client check sampled traceId skipped, e:{}", e.getMessage());
         }
         return false;
+    }
+
+    public boolean isBloomFilterReady(Long time) {
+        if (localSampledTraceIdBloom.contain(time)) {
+            return true;
+        }
+        try {
+            return redissonClient.getBloomFilter(getMinutesKey(time)).isExists();
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public String getMinutesKey(long time) {

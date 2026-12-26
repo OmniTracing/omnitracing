@@ -139,7 +139,7 @@ request.interceptors.response.use(
             }
           } else {
             // n9e 和 n9e-plus 大部分接口返回的数据结构是 { err: '', dat: {} }
-            if (data.err === '' || data.status === 'success' || data.error === '' || data.code == '0') {
+            if (data.err === '' || data.status === 'success' || data.error === '' || data.code === '0' || data.code === 0 || data.code === '200' || data.code === 200) {
               return { ...data, success: true };
             } else {
               throw {

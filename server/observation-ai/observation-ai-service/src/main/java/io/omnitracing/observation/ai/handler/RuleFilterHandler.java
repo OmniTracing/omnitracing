@@ -7,6 +7,7 @@ import io.omnitracing.observation.ai.facade.dto.IncidentAnalysisDTO;
 import io.omnitracing.observation.ai.handler.abst.AbstractAnalysisHandler;
 import io.omnitracing.observation.ai.handler.context.AnalysisContext;
 import io.omnitracing.observation.ai.service.DiagnosisDecisionService;
+import io.omnitracing.observation.ai.service.impl.DiagnosisDecisionRecordService;
 import io.omnitracing.observation.ai.utils.AssertUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -24,6 +25,9 @@ public class RuleFilterHandler extends AbstractAnalysisHandler {
 
     @Resource
     private DiagnosisDecisionService decisionService;
+
+    @Resource
+    private DiagnosisDecisionRecordService decisionRecordService;
 
     @Resource
     private DiagnosisAppConfig diagnosisAppConfig;
@@ -63,11 +67,13 @@ public class RuleFilterHandler extends AbstractAnalysisHandler {
             return true;
         }
 
-        // REUSE：继续走后续 Handler（如 SessionHandler 复用已有会话）
-        // IGNORE：记录拦截埋点
-        if (!decision.isReuse()) {
+        // REUSE / IGNORE 决策不触发新的 Agent 诊断：立即落审计记录并短路后续责任链，防止重复调用大模型
+        decisionRecordService.saveDecision(incidentAnalysisDTO, decision);
+        if (decision.isReuse()) {
+            ctx.setAiConversationId(decision.getLinkedSessionId());
+        } else {
             recordSkip(ctx);
         }
-        return decision.isReuse();
+        return false;
     }
 }

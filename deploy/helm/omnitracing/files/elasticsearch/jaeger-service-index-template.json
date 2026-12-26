@@ -1,0 +1,65 @@
+{
+  "index_patterns": [
+    "jaeger-service-*"
+  ],
+  "priority": 500,
+  "template": {
+    "aliases": {
+      "jaeger-service-read": {}
+    },
+    "settings": {
+      "index": {
+        "number_of_shards": 1,
+        "number_of_replicas": 0,
+        "mapping": {
+          "nested_fields": {
+            "limit": 50
+          }
+        },
+        "requests": {
+          "cache": {
+            "enable": true
+          }
+        },
+        "lifecycle": {
+          "name": "jaeger-span-ilm-policy",
+          "rollover_alias": "jaeger-service-write"
+        }
+      }
+    },
+    "mappings": {
+      "dynamic_templates": [
+        {
+          "span_tags_map": {
+            "path_match": "tag.*",
+            "mapping": {
+              "type": "keyword",
+              "ignore_above": 256
+            }
+          }
+        },
+        {
+          "process_tags_map": {
+            "path_match": "process.tag.*",
+            "mapping": {
+              "type": "keyword",
+              "ignore_above": 256
+            }
+          }
+        }
+      ],
+      "properties": {
+        "serviceName": {
+          "type": "keyword",
+          "ignore_above": 256,
+          "eager_global_ordinals": true
+        },
+        "operationName": {
+          "type": "keyword",
+          "ignore_above": 256,
+          "eager_global_ordinals": true
+        }
+      }
+    }
+  }
+}

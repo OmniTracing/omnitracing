@@ -15,6 +15,8 @@
     <properties>
         <protobuf.version>3.25.5</protobuf.version>
         <vesoft.version>3.5.0</vesoft.version>
+        <kafka.clients.version>3.4.0</kafka.clients.version>
+        <slf4j.version>1.7.36</slf4j.version>
     </properties>
 
     <dependencies>
@@ -47,6 +49,21 @@
             <groupId>org.apache.flink</groupId>
             <artifactId>flink-connector-base</artifactId>
             <version>${flink.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.kafka</groupId>
+            <artifactId>kafka-clients</artifactId>
+            <version>${kafka.clients.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>${slf4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <version>${slf4j.version}</version>
         </dependency>
         <dependency>
             <groupId>com.google.protobuf</groupId>
@@ -100,6 +117,12 @@
             <version>4.13.2</version>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <version>4.11.0</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -114,6 +137,63 @@
                 <artifactId>maven-shade-plugin</artifactId>
                 <executions>
                     <execution>
+                        <id>shade-lite</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <shadedArtifactAttached>true</shadedArtifactAttached>
+                            <shadedClassifierName>lite</shadedClassifierName>
+                            <artifactSet>
+                                <excludes>
+                                    <exclude>org.apache.flink:*</exclude>
+                                    <exclude>org.scala-lang:*</exclude>
+                                    <exclude>com.typesafe.akka:*</exclude>
+                                    <exclude>org.apache.pekko:*</exclude>
+                                    <exclude>io.fabric8:*</exclude>
+                                    <exclude>log4j:*</exclude>
+                                    <exclude>org.apache.logging.log4j:*</exclude>
+                                    <exclude>org.apache.commons:commons-math3</exclude>
+                                    <exclude>org.javassist:*</exclude>
+                                    <exclude>org.xerial.snappy:*</exclude>
+                                    <exclude>com.github.luben:*</exclude>
+                                    <exclude>org.lz4:*</exclude>
+                                </excludes>
+                            </artifactSet>
+                            <filters>
+                                <filter>
+                                    <artifact>${project.groupId}:${project.artifactId}</artifact>
+                                    <excludes>
+                                        <exclude>io/omnitracing/flink/jaeger/trace/processor/JaegerProtocolParseToTraceDataMain*.class</exclude>
+                                        <exclude>io/omnitracing/flink/jaeger/trace/processor/config/JaegerProtocolParseDeserializer*.class</exclude>
+                                        <exclude>io/omnitracing/flink/jaeger/trace/processor/config/JaegerProtocolParseTraceIdDeserializer*.class</exclude>
+                                        <exclude>io/omnitracing/flink/jaeger/trace/processor/utils/PropConfigUtil*.class</exclude>
+                                        <exclude>io/omnitracing/flink/jaeger/trace/processor/function/ApplicationTopologyProcessFunction*.class</exclude>
+                                        <exclude>io/omnitracing/flink/jaeger/trace/processor/function/ApiEndpointTopologyProcessFunction*.class</exclude>
+                                        <exclude>io/omnitracing/flink/jaeger/trace/processor/function/storage/AppToplogyStorgeProcessFunction*.class</exclude>
+                                        <exclude>io/omnitracing/flink/jaeger/trace/processor/function/storage/ApiEndpointToplogyStorgeProcessFunction*.class</exclude>
+                                    </excludes>
+                                </filter>
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                        <exclude>*log4j2.properties</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>io.omnitracing.flink.jaeger.trace.processor.lite.JaegerTopologyLiteMain</mainClass>
+                                </transformer>
+                            </transformers>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>shade-flink</id>
                         <phase>package</phase>
                         <goals>
                             <goal>shade</goal>
@@ -121,8 +201,36 @@
                         <configuration>
                             <artifactSet>
                                 <excludes>
+                                    <exclude>org.apache.flink:flink-core</exclude>
+                                    <exclude>org.apache.flink:flink-core-api</exclude>
+                                    <exclude>org.apache.flink:flink-streaming-java</exclude>
+                                    <exclude>org.apache.flink:flink-clients</exclude>
+                                    <exclude>org.apache.flink:flink-runtime</exclude>
+                                    <exclude>org.apache.flink:flink-java</exclude>
+                                    <exclude>org.apache.flink:flink-datastream</exclude>
+                                    <exclude>org.apache.flink:flink-datastream-api</exclude>
+                                    <exclude>org.apache.flink:flink-optimizer</exclude>
+                                    <exclude>org.apache.flink:flink-rpc-core</exclude>
+                                    <exclude>org.apache.flink:flink-rpc-akka-loader</exclude>
+                                    <exclude>org.apache.flink:flink-queryable-state-client-java</exclude>
+                                    <exclude>org.apache.flink:flink-hadoop-fs</exclude>
+                                    <exclude>org.apache.flink:flink-file-sink-common</exclude>
+                                    <exclude>org.apache.flink:flink-metrics-core</exclude>
+                                    <exclude>org.apache.flink:flink-metrics-prometheus</exclude>
+                                    <exclude>org.apache.flink:flink-annotations</exclude>
+                                    <exclude>org.apache.flink:flink-shaded-*</exclude>
+                                    <exclude>org.apache.flink:flink-table-api-java</exclude>
+                                    <exclude>org.apache.flink:flink-table-api-java-bridge</exclude>
+                                    <exclude>org.apache.flink:flink-table-api-bridge-base</exclude>
+                                    <exclude>org.apache.flink:flink-table-common</exclude>
+                                    <exclude>org.apache.flink:flink-table-runtime</exclude>
+                                    <exclude>org.apache.flink:flink-table-planner_2.12</exclude>
+                                    <exclude>org.apache.flink:flink-table-planner-loader</exclude>
+                                    <exclude>org.apache.flink:flink-json</exclude>
+                                    <exclude>org.scala-lang:*</exclude>
                                     <exclude>org.slf4j:*</exclude>
                                     <exclude>log4j:*</exclude>
+                                    <exclude>org.apache.logging.log4j:*</exclude>
                                 </excludes>
                             </artifactSet>
                             <filters>
@@ -139,6 +247,9 @@
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.AppendingTransformer">
                                     <resource>reference.conf</resource>
+                                </transformer>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>io.omnitracing.flink.jaeger.trace.processor.JaegerProtocolParseToTraceDataMain</mainClass>
                                 </transformer>
                             </transformers>
                         </configuration>

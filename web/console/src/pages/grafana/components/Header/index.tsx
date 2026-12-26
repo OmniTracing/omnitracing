@@ -46,6 +46,14 @@ const items: MenuProps['items'] = [
       </div>
     ),
   },
+  {
+    key: 'demo',
+    label: (
+      <div>
+        <span className={`${styles.prefix} ${styles.demo}`}>演</span>演示环境
+      </div>
+    ),
+  },
 ];
 
 const refreshItems: MenuProps['items'] = [
@@ -60,10 +68,11 @@ const refreshItems: MenuProps['items'] = [
 ];
 
 const spaceMap = {
+  demo: '演示',
   uat: '测试',
   pre: '预发',
   grey: '灰度',
-  prod: '生产',
+  prod: '正式',
 };
 
 interface Props {
@@ -142,7 +151,7 @@ function index(props: Props) {
     const start = moment(parseTime.start).unix();
     const end = moment(parseTime.end).unix();
     GetMetricLabel({
-      query: `sum(process_runtime_jvm_memory_usage{service_name="${filter.service_name}", service_namespace="${filter.namespace}"}) by (service_instance_id)`,
+      query: `count by (service_instance_id) ({service_name="${filter.service_name}", service_namespace="${filter.namespace}", service_instance_id!=""})`,
       start,
       end,
     }).then((res) => {

@@ -351,24 +351,24 @@ const Overview: React.FC<IOverviewProps> = ({ filter, onJumpLog }) => {
     onJumpLog?.();
   };
 
-  // 点击 JS错误卡片跳转到日志查询，查询条件为普通错误日志
+  // 点击 JS错误卡片跳转到日志查询，查询条件为标准 OTel exception 事件
   const toJsErrorLog = () => {
-    jumpToLogWithQuery('severity:ERROR AND tags.type:normal');
+    jumpToLogWithQuery('event.name:exception');
   };
 
-  // 点击 API 卡片跳转到日志查询，查询条件为 API 错误日志
+  // 点击 API 卡片跳转到日志查询，查询条件为 API 错误事件
   const toApiErrorLog = () => {
-    jumpToLogWithQuery('tags.type:api AND severity:AJAX_ERROR');
+    jumpToLogWithQuery('event.name:browser.http AND severity_text:ERROR');
   };
 
-  // 点击静态资源卡片跳转到日志查询，查询条件为静态资源错误日志
+  // 点击静态资源卡片跳转到日志查询，查询条件为静态资源错误事件
   const toStaticErrorLog = () => {
-    jumpToLogWithQuery('tags.type:assets_speed AND severity:ERROR');
+    jumpToLogWithQuery('event.name:browser.resource AND severity_text:ERROR');
   };
 
-  // 点击 PV / UV 卡片跳转到日志查询，查询条件为 PV 日志
+  // 点击 PV / UV 卡片跳转到日志查询，查询条件为页面访问事件
   const toPvLog = () => {
-    jumpToLogWithQuery('tags.type:pv');
+    jumpToLogWithQuery('event.name:browser.page_view');
   };
 
   return (

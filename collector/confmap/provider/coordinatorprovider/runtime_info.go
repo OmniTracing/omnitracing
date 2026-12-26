@@ -59,14 +59,13 @@ func InitRuntimeInfo() {
 	}
 
 	services = make([]string, 0, 1)
-	appName := os.Getenv(OsEnvAppNameKey)
-	if ServiceVar == "" {
-		services = append(services, appName)
-	} else {
-		for _, service := range strings.Split(ServiceVar, ",") {
-			if s := strings.TrimSpace(service); s != "" {
-				services = append(services, s)
-			}
+	rawServices := ServiceVar
+	if rawServices == "" {
+		rawServices = os.Getenv(OsEnvAppNameKey)
+	}
+	for _, service := range strings.Split(rawServices, ",") {
+		if s := strings.TrimSpace(service); s != "" {
+			services = append(services, s)
 		}
 	}
 

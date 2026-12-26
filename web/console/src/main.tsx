@@ -16,9 +16,12 @@
  */
 import React from 'react';
 import ReactDOM from 'react-dom';
+import { initOtelWeb } from './otel';
 import { i18nInit } from './i18n'; // loaded and initialized first
 import App from './App';
 import { I18nextProvider } from 'react-i18next';
+
+initOtelWeb();
 
 // 全局屏蔽主动取消请求（AbortController.abort）产生的良性 AbortError，
 // 避免「Uncaught (in promise) AbortError: signal is aborted without reason」

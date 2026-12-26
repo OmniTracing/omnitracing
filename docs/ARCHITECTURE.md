@@ -203,3 +203,33 @@ flowchart LR
 ### 社区版 Operator 核心价值：
 1. **零侵入自动注入**：业务方仅需在 Deployment 加上注解 `sidecar.omnitracing.io/inject: "true"`，无需手动配置复杂的 Collector 容器参数。
 2. **统一配置下发**：通过 CRD（如 `OpenTelemetryCollector`）统一管理 Sidecar 的采集配置，自动分发更新，免去逐个业务 Pod 重启或手动改写 YAML 的运维负担。
+
+---
+
+## 5. 链路存储 Elasticsearch Mapping 调优与 Rollover 滚动策略
+
+OmniTracing 默认关闭 Jaeger 内置模板自动创建（`--es.create-index-templates=false`），改为通过 composable `_index_template` + ILM Rollover 管理链路索引生命周期（详见 [ADR 0006](adr/0006-elasticsearch-trace-mapping-and-rollover-strategy.md)）。
+
+```mermaid
+flowchart LR
+    Ingester["jaeger-ingester\n(--es.use-aliases=true)"] --> WriteAlias["jaeger-span-write\n(is_write_index: true)"]
+    WriteAlias --> ActiveIdx["jaeger-span-000001\n(Hot: rollover max_size/max_age)"]
+    ActiveIdx -- "Rollover" --> NextIdx["jaeger-span-000002..N\n(Warm: forcemerge max_num_segments=1)"]
+    NextIdx -- "min_age" --> Delete["Delete Phase\n(过期清理)"]
+
+    ActiveIdx --> ReadAlias["jaeger-span-read"]
+    NextIdx --> ReadAlias
+    LegacyIdx["历史按日索引 jaeger-span-20*\n(迁移平滑挂载)"] -.-> ReadAlias
+
+    ReadAlias --> JaegerQuery["jaeger-query\n(--es.use-aliases=true)"]
+    ReadAlias --> UIConsole["ui-console\n(jaeger-span-read)"]
+    ReadAlias --> ObserveData["observe-data-server\n(ELASTICSEARCH_TRACE_INDEX=jaeger-span-read)"]
+```
+
+| 策略项 | Demo 默认值 | 生产建议值 | 对应文件 / 参数 |
+| :--- | :--- | :--- | :--- |
+| **`eager_global_ordinals`** | `traceID` / `operationName` / `process.serviceName` 开启；`spanID` / `parentSpanID` / `references.*` 保持关闭 | 同左（仅对高频 `terms` 聚合字段空间换时间） | [jaeger-span-index-template.json](../deploy/helm/omnitracing/files/elasticsearch/jaeger-span-index-template.json) |
+| **`tags.value.ignore_above`** | `1024`（官方默认 `256`） | `1024`（如开启 `tags-as-fields`，需同步放宽 `tag.*`） | [jaeger-span-index-template.json](../deploy/helm/omnitracing/files/elasticsearch/jaeger-span-index-template.json) |
+| **Rollover / ILM** | `max_size: 512mb`, `max_age: 1d`, `retention: 3d`, `warm forcemerge: 1` | `max_size: 30gb–50gb`, `max_age: 1d`, `retention: 7d–14d` | [jaeger-span-ilm-policy.json](../deploy/helm/omnitracing/files/elasticsearch/jaeger-span-ilm-policy.json) |
+| **服务索引模板** | `jaeger-service-write` / `jaeger-service-read` → `jaeger-service-000001` | 同左（复用 `jaeger-span-ilm-policy`） | [jaeger-service-index-template.json](../deploy/helm/omnitracing/files/elasticsearch/jaeger-service-index-template.json) |
+| **幂等初始化脚本** | 自动清理冲突 legacy 模板、创建 `*-000001` 并挂载历史 `*-20*` 索引 | 通过 `ES_URL` / `ES_NUM_SHARDS` / `ES_NUM_REPLICAS` / `ES_ROLLOVER_MAX_SIZE` 覆盖 | [init-es-jaeger-rollover.sh](../deploy/helm/omnitracing/scripts/init-es-jaeger-rollover.sh) |

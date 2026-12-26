@@ -40,22 +40,38 @@ public class ChatExtra {
     private String backgroundKnowledge;
 
     /**
+     * 前端控制台当前页面上下文。
+     */
+    private Map<String, String> pageContext;
+
+    /**
      * 转为 JSON payload,省略空字段(对齐 Python SDK {@code to_payload} 语义)。
      */
     public Map<String, Object> toPayload() {
         Map<String, Object> out = new java.util.HashMap<>();
-        if (agentClientUuid != null && !agentClientUuid.isEmpty()) {
-            out.put("agent_client_uuid", agentClientUuid);
-        }
-        if (attachedImages != null && !attachedImages.isEmpty()) {
-            out.put("attached_images", attachedImages);
-        }
-        if (extraHeaders != null && !extraHeaders.isEmpty()) {
-            out.put("extra_headers", extraHeaders);
-        }
-        if (backgroundKnowledge != null && !backgroundKnowledge.isEmpty()) {
-            out.put("background_knowledge", backgroundKnowledge);
-        }
+        putIfHasText(out, "agent_client_uuid", agentClientUuid);
+        putIfNotEmpty(out, "attached_images", attachedImages);
+        putIfNotEmpty(out, "extra_headers", extraHeaders);
+        putIfHasText(out, "background_knowledge", backgroundKnowledge);
+        putIfNotEmpty(out, "page_context", pageContext);
         return out;
+    }
+
+    private static void putIfHasText(Map<String, Object> dst, String key, String value) {
+        if (value != null && !value.isEmpty()) {
+            dst.put(key, value);
+        }
+    }
+
+    private static void putIfNotEmpty(Map<String, Object> dst, String key, List<?> list) {
+        if (list != null && !list.isEmpty()) {
+            dst.put(key, list);
+        }
+    }
+
+    private static void putIfNotEmpty(Map<String, Object> dst, String key, Map<?, ?> map) {
+        if (map != null && !map.isEmpty()) {
+            dst.put(key, map);
+        }
     }
 }

@@ -1,6 +1,7 @@
 nodeLinker: hoisted
 allowBuilds:
   esbuild: true
+  protobufjs: false
 overrides:
   "@lezer/css": "0.15.2"
   "@lezer/common": "0.15.12"

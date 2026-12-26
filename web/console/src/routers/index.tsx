@@ -83,7 +83,6 @@ import ImplodedDetail from '@/pages/implodedCenter/detail';
 import AlertTemplate from '@/pages/alertTemplate';
 import AlertTemplateDetail from '@/pages/alertTemplate/detail';
 import DataAnalysis from '@/pages/dataAnalysis';
-import ResourceSubscription from '@/pages/resourceSubscription';
 import Iframe from '@/components/pageLayout/Iframe';
 import AppList from '@/pages/appList';
 import Grafana from '@/pages/grafana';
@@ -222,8 +221,6 @@ export default function Content() {
 
         <Route exact path='/alert-template' component={AlertTemplate} />
         <Route exact path='/alert-template/add' component={AlertTemplateDetail} />
-
-        <Route exact path='/resource/subscription' component={ResourceSubscription} />
 
         <Route exact path='/paas/instance-config' component={PaasInstance} />
         <Route exact path='/paas/chart' component={PaasChart} />

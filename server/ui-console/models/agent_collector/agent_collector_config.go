@@ -24,6 +24,7 @@ const (
 	NamespaceProd                  string = "prod"
 	NamespacePre                   string = "pre"
 	NamespaceGrey                  string = "grey"
+	NamespaceDemo                  string = "demo"
 )
 
 type AgentCollectorConfig struct {
@@ -66,18 +67,22 @@ func (cc *AgentCollectorConfig) Verify() error {
 	if cc.Namespace == "" {
 		return fmt.Errorf("namespace is empty")
 	}
-	if cc.Namespace != NamespaceUat && cc.Namespace != NamespaceProd && cc.Namespace != NamespacePre && cc.Namespace != NamespaceGrey {
-		return fmt.Errorf("namespace is invalid, must be 'uat', 'prod' , 'grey' or 'pre'")
+	if !isValidNamespace(cc.Namespace) {
+		return fmt.Errorf("namespace is invalid, must be 'uat', 'prod', 'grey', 'pre' or 'demo'")
 	}
 	if cc.ConfigType != ActiveDynamicConfig {
 		if err := CheckYAMLSyntax(cc.ConfigContent); err != nil {
-			return fmt.Errorf("yaml语法错误, err : " + err.Error())
+			return fmt.Errorf("yaml语法错误, err : %s", err.Error())
 		}
 	}
 	if cc.Modifier == "" {
 		return fmt.Errorf("modifier is empty")
 	}
 	return nil
+}
+
+func isValidNamespace(ns string) bool {
+	return ns == NamespaceUat || ns == NamespaceProd || ns == NamespacePre || ns == NamespaceGrey || ns == NamespaceDemo
 }
 
 // Add 版本号通过查库最新版本号+1 暂时不考虑并发情况,需要加分布式锁
@@ -183,27 +188,22 @@ func UpdateAgentCollectorDefaultConfig(dynamicConfig string, staticConfig string
 	}
 	redisStore.DynamicDefaultConfig = dynamicConfig
 
-	if staticConfig == "" {
-		logger.Errorf("staticConfig is empty")
-		return
+	if staticConfig != "" {
+		err = CheckYAMLSyntax(staticConfig)
+		if err != nil {
+			logger.Errorf("StaticConfig syntax error, %s", err.Error())
+			return
+		}
+		redisStore.StaticDefaultConfig = staticConfig
 	}
-	err = CheckYAMLSyntax(staticConfig)
-	if err != nil {
-		logger.Errorf("StaticConfig syntax error, %s", err.Error())
-		return
-	}
-	redisStore.StaticDefaultConfig = staticConfig
 
-	// 从Redis中获取当前动态配置的默认版本号，并+1
+	// 从Redis中获取当前动态配置的默认版本号，并+1；若尚未初始化则从 0 起步
+	v := int64(0)
 	versionStr, err := redisStore.CoordRedis.HGet(context.Background(), AgentCollectorDefaultConfigKey, "dynamicVersion").Result()
-	if err != nil {
-		logger.Errorf("Get dynamicVersion from redis error, %s", err.Error())
-		return
-	}
-	v, parseErr := strconv.ParseInt(versionStr, 10, 64)
-	if parseErr != nil {
-		logger.Errorf("Parse dynamicVersion from redis error, %s", parseErr.Error())
-		return
+	if err == nil && versionStr != "" {
+		if parsed, parseErr := strconv.ParseInt(versionStr, 10, 64); parseErr == nil {
+			v = parsed
+		}
 	}
 
 	UpdateRedisAgentCollectorConfig(AgentCollectorDefaultConfigKey,

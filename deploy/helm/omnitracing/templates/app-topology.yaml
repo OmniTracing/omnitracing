@@ -1,0 +1,72 @@
+{{- if and (eq .Values.topology.mode "lightweight") .Values.topology.lightweight.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: topology-processor
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.topology.lightweight.replicas }}
+  selector: { matchLabels: { app: topology-processor } }
+  template:
+    metadata:
+      labels:
+        app: topology-processor
+        {{- include "omnitracing.labels" . | nindent 8 }}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: topology-processor
+          image: {{ .Values.topology.lightweight.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          env:
+            - name: JAVA_OPTS
+              value: {{ .Values.topology.lightweight.javaOpts | quote }}
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+            - name: KAFKA_TOPIC
+              value: {{ .Values.topology.lightweight.kafkaTopic | quote }}
+            - name: KAFKA_GROUP_ID
+              value: {{ .Values.topology.lightweight.kafkaGroupId | quote }}
+            - name: NEBULA_HOST
+              value: nebula-graphd
+            - name: NEBULA_PORT
+              value: "9669"
+            - name: NEBULA_SPACE
+              value: {{ .Values.secrets.nebulaSpace | quote }}
+            - name: NEBULA_USER
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: nebula-user } }
+            - name: NEBULA_PASSWORD
+              valueFrom: { secretKeyRef: { name: omnitracing-secrets, key: nebula-password } }
+            - name: NEBULA_MAX_CONNECTIONS
+              value: "5"
+            - name: WINDOW_SECONDS
+              value: {{ .Values.topology.lightweight.windowSeconds | quote }}
+            - name: MAX_BUFFERED_SPANS
+              value: {{ .Values.topology.lightweight.maxBufferedSpans | quote }}
+            - name: HEALTH_PORT
+              value: "8081"
+          ports:
+            - containerPort: 8081
+              name: health
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8081 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8081 }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources: {{- toYaml .Values.topology.lightweight.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: topology-processor
+  labels: {{- include "omnitracing.labels" . | nindent 4 }}
+spec:
+  selector: { app: topology-processor }
+  ports:
+    - name: health
+      port: 8081
+      targetPort: 8081
+{{- end }}

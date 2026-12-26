@@ -137,7 +137,7 @@ func (rt *Router) appTargetListOverview(c *gin.Context) {
 	endTime := ginx.QueryInt64(c, "endTime", now.Unix())
 	maxDataPoints := ginx.QueryInt64(c, "maxDataPoints", 20)
 
-	var pageResult []TargetOverviewResult
+	pageResult := make([]TargetOverviewResult, 0)
 
 	// 解析 target_types 参数，不传默认查询 "frontend", "backend"
 	targetTypesStr := ginx.QueryStr(c, "target_types", "")
@@ -207,27 +207,21 @@ func (rt *Router) appTargetListOverview(c *gin.Context) {
 		}
 
 		serviceNames := strings.Join(targetIds, "|")
-		miniChartQuery(fmt.Sprintf("sum by (service_name) (increase(http_server_duration_count{service_name=~'%s', service_namespace='%s', abnormal!='true'}[%d]))",
-			serviceNames, namespace, 60), cli, r, requestCounts)
+		miniChartQuery(fmt.Sprintf("sum by (service_name) (increase(http_server_duration_count{service_name=~'%s', service_namespace='%s', abnormal!='true'}[60s])) or sum by (service_name) (increase(http_server_duration_milliseconds_count{service_name=~'%s', service_namespace='%s'}[60s]))",
+			serviceNames, namespace, serviceNames, namespace), cli, r, requestCounts)
 		miniChartQuery(fmt.Sprintf(
-			"sum by (service_name) (increase(http_server_duration_count{service_name=~'%s', service_namespace=~'%s', biz_result_code!~'0|', abnormal!~'true'}[%d])) + sum by (service_name) (increase(http_server_duration_count{service_name=~'%s', service_namespace=~'%s', http_status_code!~'2..', abnormal!~'true'}[%d]))",
-			serviceNames, namespace, 60, serviceNames, namespace, 60), cli, r, errorCounts)
-		miniChartQuery(fmt.Sprintf("round(sum by (service_name) (increase(http_server_duration_sum{service_name=~'%s', service_namespace=~'%s', abnormal!~'true'}[1m])) / sum by (service_name) (increase(http_server_duration_count{service_name=~'%s', service_namespace=~'%s', abnormal!~'true'}[1m])), 0.01)",
-			serviceNames, namespace, serviceNames, namespace), cli, r, avgRTs)
+			"sum by (service_name) (increase(http_server_duration_count{service_name=~'%s', service_namespace=~'%s', biz_result_code!~'0|', abnormal!~'true'}[60s])) + sum by (service_name) (increase(http_server_duration_count{service_name=~'%s', service_namespace=~'%s', http_status_code!~'2..', abnormal!~'true'}[60s])) or sum by (service_name) (increase(http_server_duration_milliseconds_count{service_name=~'%s', service_namespace=~'%s', http_status_code!~'2..'}[60s]))",
+			serviceNames, namespace, serviceNames, namespace, serviceNames, namespace), cli, r, errorCounts)
+		miniChartQuery(fmt.Sprintf("round((sum by (service_name) (increase(http_server_duration_sum{service_name=~'%s', service_namespace=~'%s', abnormal!~'true'}[1m])) or sum by (service_name) (increase(http_server_duration_milliseconds_sum{service_name=~'%s', service_namespace=~'%s'}[1m]))) / (sum by (service_name) (increase(http_server_duration_count{service_name=~'%s', service_namespace=~'%s', abnormal!~'true'}[1m])) or sum by (service_name) (increase(http_server_duration_milliseconds_count{service_name=~'%s', service_namespace=~'%s'}[1m]))), 0.01)",
+			serviceNames, namespace, serviceNames, namespace, serviceNames, namespace, serviceNames, namespace), cli, r, avgRTs)
 
-		defaultSamplePair := []model.SamplePair{{Timestamp: model.TimeFromUnix(startTime), Value: 0}, {Timestamp: model.TimeFromUnix(endTime), Value: 0}}
-		for _, targetId := range targetIds {
-			if _, ok := requestCounts[targetId]; !ok {
-				requestCounts[targetId] = defaultSamplePair
-			}
-			if _, ok := errorCounts[targetId]; !ok {
-				errorCounts[targetId] = defaultSamplePair
-			}
-			if _, ok := avgRTs[targetId]; !ok {
-				avgRTs[targetId] = defaultSamplePair
-			}
-		}
+	}
 
+	defaultSamplePair := []model.SamplePair{{Timestamp: model.TimeFromUnix(startTime), Value: 0}, {Timestamp: model.TimeFromUnix(endTime), Value: 0}}
+	for _, targetId := range targetIds {
+		if _, ok := requestCounts[targetId]; !ok { requestCounts[targetId] = defaultSamplePair }
+		if _, ok := errorCounts[targetId]; !ok { errorCounts[targetId] = defaultSamplePair }
+		if _, ok := avgRTs[targetId]; !ok { avgRTs[targetId] = defaultSamplePair }
 	}
 
 	// 处理查询结果并填充数据

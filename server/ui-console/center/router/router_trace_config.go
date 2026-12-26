@@ -357,7 +357,7 @@ func checkNamespace(namespace string) error {
 	if namespace == "" {
 		return fmt.Errorf("namespace is empty")
 	}
-	if namespace != agent_collector.NamespaceProd && namespace != agent_collector.NamespacePre && namespace != agent_collector.NamespaceGrey && namespace != agent_collector.NamespaceUat {
+	if namespace != agent_collector.NamespaceProd && namespace != agent_collector.NamespacePre && namespace != agent_collector.NamespaceGrey && namespace != agent_collector.NamespaceUat && namespace != agent_collector.NamespaceDemo {
 		return fmt.Errorf("namespace is invalid")
 	}
 	return nil

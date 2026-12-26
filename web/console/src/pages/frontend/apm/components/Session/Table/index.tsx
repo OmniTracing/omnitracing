@@ -18,9 +18,7 @@ interface Props {
 
 function index({ data, onRowClick, loading = false, service }: Props) {
   const toLog = (item: any) => {
-    let query = `tags.session.id:${item.id.trim()}`;
-    let url = `/frontend-monitor/apm?type=log&logQuery=${query}`;
-    window.open(url);
+    window.open(`/frontend-monitor/apm?type=log&logQuery=session.id:${item.id.trim()}`);
   };
 
   const columns: ColumnsType<any> = [

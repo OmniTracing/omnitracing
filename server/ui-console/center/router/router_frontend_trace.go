@@ -54,7 +54,7 @@ type FrontendTraceLogQuery struct {
 	EndTime     int64  `form:"end_time"`
 }
 
-// FrontendLogItem 前端日志条目的结构化表示
+	// FrontendLogItem 前端日志条目的结构化表示（同时兼容标准 OTel Event 与历史 tags.* 字段）
 type FrontendLogItem struct {
 	SpanId      string `json:"span_id"`
 	Time        string `json:"_time"`
@@ -62,8 +62,9 @@ type FrontendLogItem struct {
 	ScopeName   string `json:"scope.name"`
 	ServiceName string `json:"service.name"`
 	Severity    string `json:"severity"`
+	EventName   string `json:"event.name"`
 
-	// tags 字段（使用map存储动态tag）
+	// tags 字段（使用map存储动态tag及标准 OTel 属性）
 	Tags    map[string]interface{} `json:"-"`
 	rawJSON string                 // 原始日志JSON字符串
 }
@@ -141,22 +142,22 @@ func (rt *Router) frontendSessionIds(c *gin.Context) {
 	}
 
 	if parameters.SessionType != "" {
-		query = fmt.Sprintf("%s | tags.session_type:=\"%s\"", query, parameters.SessionType)
+		query = fmt.Sprintf("%s | %s", query, buildSessionTypeFilter(parameters.SessionType))
 	}
 	if parameters.TraceId != "" {
 		query = fmt.Sprintf("%s | trace_id:=\"%s\"", query, parameters.TraceId)
 	}
 	if parameters.Url != "" {
-		query = fmt.Sprintf("%s | tags.url:\"%s\"", query, parameters.Url)
+		query = fmt.Sprintf(`%s | (url.path:"%s" or tags.url:"%s")`, query, parameters.Url, parameters.Url)
 	}
 	if parameters.Uid != "" {
-		query = fmt.Sprintf("%s | tags.uid:=\"%s\"", query, parameters.Uid)
+		query = fmt.Sprintf(`%s | (user.id:="%s" or tags.uid:="%s")`, query, parameters.Uid, parameters.Uid)
 	}
 	if parameters.DurationGte > 0 {
-		query = fmt.Sprintf("%s | tags.duration:>=%d", query, parameters.DurationGte)
+		query = fmt.Sprintf(`%s | (duration_ms:>=%d or tags.duration:>=%d)`, query, parameters.DurationGte, parameters.DurationGte)
 	}
 	if parameters.DurationLte > 0 {
-		query = fmt.Sprintf("%s | tags.duration:<=%d", query, parameters.DurationLte)
+		query = fmt.Sprintf(`%s | (duration_ms:<=%d or tags.duration:<=%d)`, query, parameters.DurationLte, parameters.DurationLte)
 	}
 
 	// 过滤pv类型
@@ -182,30 +183,12 @@ func (rt *Router) frontendSessionIds(c *gin.Context) {
 		fieldValuesLimit = 200
 	}
 
-	formParams := netUrl.Values{}
-	formParams.Add("query", query)
-	formParams.Add("field", "tags.session.id")
-	formParams.Add("limit", fmt.Sprintf("%d", fieldValuesLimit))
-	formParams.Add("start", fmt.Sprintf("%d", parameters.StartTime))
-	formParams.Add("end", fmt.Sprintf("%d", parameters.EndTime))
-
-	logger.Infof("frontendSessionIds query conditions: %v", formParams)
-
-	api := "/v1/api_server/log/field_values"
-
-	fieldValuesData, err := rt.ObservDataServerClient.GetLogFieldValues(api, formParams)
+	// 优先读取标准 OTel 字段 session.id，兼容历史 tags.session.id
+	allSessionIds, err := rt.fetchFrontendFieldValuesMerged(query, []string{"session.id", "tags.session.id"}, fieldValuesLimit, parameters.StartTime, parameters.EndTime)
 	if err != nil {
 		logger.Errorf("sessionIds GetLogFieldValues error: %v", err)
 		sendClientErrorResponse(c, 500, "internal server error")
 		return
-	}
-
-	// 从field_values返回结果中提取全部session id列表（已由服务端去重）
-	allSessionIds := make([]string, 0, len(fieldValuesData.Values))
-	for _, item := range fieldValuesData.Values {
-		if item.Value != "" {
-			allSessionIds = append(allSessionIds, item.Value)
-		}
 	}
 
 	// 解析cursor为offset，在客户端对去重后的列表做分页截断
@@ -259,16 +242,12 @@ func (rt *Router) frontendTraceData(c *gin.Context) {
 		start, end = defaultTimeRange(q.StartTime, q.EndTime)
 	}
 
-	// 构建日志查询语句，通过session id过滤
-	var query string
+	// 构建日志查询语句，同时兼容标准 OTel session.id 与历史 tags.session.id
+	streamSel := fmt.Sprintf(`{service.namespace="%s"}`, q.Namespace)
 	if q.ServiceName != "" {
-		query = fmt.Sprintf("{service.namespace=\"%s\",service.name=\"%s\"} | tags.session.id:=\"%s\"", q.Namespace, q.ServiceName, q.SessionId)
-	} else {
-		query = fmt.Sprintf("{service.namespace=\"%s\"} | tags.session.id:=\"%s\"", q.Namespace, q.SessionId)
+		streamSel = fmt.Sprintf(`{service.namespace="%s",service.name="%s"}`, q.Namespace, q.ServiceName)
 	}
-
-	// 过滤掉scope.name=pv的数据
-	query = fmt.Sprintf("%s | not scope.name:=\"pv\"", query)
+	query := fmt.Sprintf(`%s (session.id:="%s" or tags.session.id:="%s") not scope.name:="pv"`, streamSel, q.SessionId, q.SessionId)
 
 	formParams := netUrl.Values{}
 	formParams.Add("query", query)
@@ -376,34 +355,24 @@ func (rt *Router) frontendUvStats(c *gin.Context) {
 	//logger.Infof("frontendUvStats request params: %+v", req)
 
 
-	// 使用 field_values 接口获取 tags.aid 的去重值列表，len(Values) 即为 UV 数
-	// 比 stats_vector_query 更轻量：每个 item 只有 {value, hits}，不含完整 metric labels
-	query := fmt.Sprintf("{service.namespace=\"%s\"}", req.Namespace)
+	// 优先按标准 OTel browser.page_view + client.id 统计 UV，兼容历史 tags.type=pv + tags.aid
+	streamSel := fmt.Sprintf(`{service.namespace="%s"}`, req.Namespace)
 	if req.ServiceName != "" {
-		query = fmt.Sprintf("{service.namespace=\"%s\",service.name=\"%s\"}", req.Namespace, req.ServiceName)
+		streamSel = fmt.Sprintf(`{service.namespace="%s",service.name="%s"}`, req.Namespace, req.ServiceName)
 	}
-	query = fmt.Sprintf("%s | tags.type:=\"pv\"", query)
-
-	formParams := netUrl.Values{}
-	formParams.Add("query", query)
-	formParams.Add("field", "tags.aid")
-	formParams.Add("limit", "10000")
-	formParams.Add("start", fmt.Sprintf("%d", req.StartTime))
-	formParams.Add("end", fmt.Sprintf("%d", req.EndTime))
-
-	//logger.Infof("frontendUvStats query conditions: %v", formParams)
-
-	api := "/v1/api_server/log/field_values"
-
-	fieldValuesData, err := rt.ObservDataServerClient.GetLogFieldValues(api, formParams)
+	otelValues, err := rt.fetchFrontendFieldValues(fmt.Sprintf(`%s event.name:="browser.page_view"`, streamSel), "client.id", 10000, req.StartTime, req.EndTime)
 	if err != nil {
-		logger.Errorf("frontendUvStats GetLogFieldValues error: %v", err)
+		logger.Errorf("frontendUvStats GetLogFieldValues(otel) error: %v", err)
 		sendClientErrorResponse(c, 500, "internal server error")
 		return
 	}
-
-	// Values 已去重，长度即为 UV 数
-	uvCount := int64(len(fieldValuesData.Values))
+	uvCount := int64(len(otelValues))
+	if uvCount == 0 {
+		legacyValues, legacyErr := rt.fetchFrontendFieldValues(fmt.Sprintf(`%s tags.type:="pv"`, streamSel), "tags.aid", 10000, req.StartTime, req.EndTime)
+		if legacyErr == nil {
+			uvCount = int64(len(legacyValues))
+		}
+	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"code": 0,
@@ -412,138 +381,7 @@ func (rt *Router) frontendUvStats(c *gin.Context) {
 	})
 }
 
-// ===== 内部私有方法 =====
-
-// UnmarshalJSON 自定义反序列化，将 tags.* 前缀的字段提取到 Tags map 中
-func (item *FrontendLogItem) UnmarshalJSON(data []byte) error {
-	item.rawJSON = string(data)
-
-	var raw map[string]interface{}
-	if err := json.Unmarshal(data, &raw); err != nil {
-		return err
-	}
-
-	if v, ok := raw["span_id"]; ok {
-		item.SpanId = fmt.Sprintf("%v", v)
-	}
-	if v, ok := raw["_time"]; ok {
-		item.Time = fmt.Sprintf("%v", v)
-	}
-	if v, ok := raw["_msg"]; ok {
-		item.Msg = fmt.Sprintf("%v", v)
-	}
-	if v, ok := raw["scope.name"]; ok {
-		item.ScopeName = fmt.Sprintf("%v", v)
-	}
-	if v, ok := raw["service.name"]; ok {
-		item.ServiceName = fmt.Sprintf("%v", v)
-	}
-	if v, ok := raw["severity"]; ok {
-		item.Severity = fmt.Sprintf("%v", v)
-	}
-
-	// 提取所有 tags.* 前缀字段
-	item.Tags = make(map[string]interface{})
-	for k, v := range raw {
-		if strings.HasPrefix(k, "tags.") {
-			tagKey := strings.TrimPrefix(k, "tags.")
-			item.Tags[tagKey] = v
-		}
-	}
-
-	return nil
-}
-
-// tagString 从 Tags map 中获取字符串值
-func (item *FrontendLogItem) tagString(key string) string {
-	if v, ok := item.Tags[key]; ok {
-		return fmt.Sprintf("%v", v)
-	}
-	return ""
-}
-
-// tagInt64 从 Tags map 中获取int64值
-func (item *FrontendLogItem) tagInt64(key string) int64 {
-	if v, ok := item.Tags[key]; ok {
-		if n, err := strconv.ParseInt(fmt.Sprintf("%v", v), 10, 64); err == nil {
-			return n
-		}
-	}
-	return 0
-}
-
-// parseTagJSON 解析 tags 中指定key的JSON字符串，返回解析后的map
-func (item *FrontendLogItem) parseTagJSON(tagKey string) map[string]interface{} {
-	raw := item.tagString(tagKey)
-	if raw == "" {
-		return nil
-	}
-	var result map[string]interface{}
-	if err := json.Unmarshal([]byte(raw), &result); err != nil {
-		return nil
-	}
-	return result
-}
-
-// getViewId 从 tags.view 中提取 view id
-func (item *FrontendLogItem) getViewId() string {
-	if view := item.parseTagJSON("view"); view != nil {
-		if id, ok := view["id"]; ok {
-			return fmt.Sprintf("%v", id)
-		}
-	}
-	return ""
-}
-
-// getViewUrl 从 tags.view 中提取 view_url
-func (item *FrontendLogItem) getViewUrl() string {
-	if view := item.parseTagJSON("view"); view != nil {
-		if u, ok := view["view_url"]; ok {
-			return fmt.Sprintf("%v", u)
-		}
-	}
-	return ""
-}
-
-// getViewName 从 tags.view 中提取 view_name
-func (item *FrontendLogItem) getViewName() string {
-	if view := item.parseTagJSON("view"); view != nil {
-		if name, ok := view["view_name"]; ok {
-			return fmt.Sprintf("%v", name)
-		}
-	}
-	return ""
-}
-
-// getActionField 从 tags.action 中提取指定字段
-func (item *FrontendLogItem) getActionField(field string) string {
-	if action := item.parseTagJSON("action"); action != nil {
-		if v, ok := action[field]; ok {
-			return fmt.Sprintf("%v", v)
-		}
-	}
-	return ""
-}
-
-// getActionId 从 tags.action 中提取 action id
-func (item *FrontendLogItem) getActionId() string {
-	return item.getActionField("id")
-}
-
-// getActionName 从 tags.action 中提取 action_name
-func (item *FrontendLogItem) getActionName() string {
-	return item.getActionField("action_name")
-}
-
-// getActionType 从 tags.action 中提取 action_type
-func (item *FrontendLogItem) getActionType() string {
-	return item.getActionField("action_type")
-}
-
-// getActionTargetName 从 tags.action 中提取 action_target_name
-func (item *FrontendLogItem) getActionTargetName() string {
-	return item.getActionField("action_target_name")
-}
+// ===== 内部私有方法（OTel 字段解析辅助方法位于 router_frontend_trace_otel.go） =====
 
 // convertFrontendLogsToTrace 将前端日志数据转换为ui.Trace调用链时序格式
 // 调用链路层级关系：
@@ -574,21 +412,17 @@ func convertFrontendLogsToTrace(logData []observe.LogDataResp, sessionId string)
 		return logItems[i].Time < logItems[j].Time
 	})
 
-	// 3. 分类收集session、view、action日志条目
+	// 3. 分类收集session、view、action日志条目（同时兼容标准 OTel Event 与历史格式）
 	var sessionItems, viewItems, actionItems, otherItems []*FrontendLogItem
 	for _, item := range logItems {
-		if item.ScopeName == "session" {
-			switch item.tagString("session_type") {
-			case "session":
-				sessionItems = append(sessionItems, item)
-			case "view":
-				viewItems = append(viewItems, item)
-			case "action":
-				actionItems = append(actionItems, item)
-			default:
-				otherItems = append(otherItems, item)
-			}
-		} else {
+		switch item.classifyFrontendEvent() {
+		case "session":
+			sessionItems = append(sessionItems, item)
+		case "view":
+			viewItems = append(viewItems, item)
+		case "action":
+			actionItems = append(actionItems, item)
+		default:
 			otherItems = append(otherItems, item)
 		}
 	}
@@ -803,13 +637,13 @@ func buildSpanFromLogItem(item *FrontendLogItem, sessionId string, viewMap map[s
 	traceID := ui.TraceID(sessionId)
 	spanID := ui.SpanID(item.SpanId)
 	startTime := parseTimeToMicros(item.Time)
-	duration := uint64(item.tagInt64("duration")) * 1000
+	duration := uint64(item.getDurationMs()) * 1000
 	if duration == 0 {
 		duration = 1000
 	}
 
 	parentSpanID := determineParentSpanID(item, sessionId, viewMap, actionMap)
-	operationName := fmt.Sprintf("%s: %s", item.ScopeName, item.Msg)
+	operationName := item.spanOperationName()
 
 	return &ui.Span{
 		TraceID: traceID,
@@ -966,30 +800,28 @@ func buildSessionIndexFromItems(logItems []*FrontendLogItem, sessionId string) *
 	viewNameMap := make(map[string]string)
 
 	for _, item := range logItems {
-		sessionType := item.tagString("session_type")
-		if uid := item.tagString("uid"); uid != "" && index.Uid == "" {
+		if uid := item.getUid(); uid != "" && index.Uid == "" {
 			index.Uid = uid
 		}
 
-		switch item.ScopeName {
-		case "session":
-			switch sessionType {
-			case "view":
-				index.CountView++
-				if viewId := item.getViewId(); viewId != "" {
-					if _, exists := viewNameMap[viewId]; !exists {
-						viewOrder = append(viewOrder, viewId)
-						viewNameMap[viewId] = item.getViewName()
-					}
+		switch item.classifyFrontendEvent() {
+		case "view":
+			index.CountView++
+			if viewId := item.getViewId(); viewId != "" {
+				if _, exists := viewNameMap[viewId]; !exists {
+					viewOrder = append(viewOrder, viewId)
+					viewNameMap[viewId] = item.getViewName()
 				}
-			case "action":
-				index.CountAction++
 			}
-		case "api":
-			index.CountResource++
+		case "action":
+			index.CountAction++
+		default:
+			if item.isResourceOrApiEvent() {
+				index.CountResource++
+			}
 		}
 
-		if strings.Contains(item.tagString("level"), "error") {
+		if item.isErrorEvent() {
 			index.CountError++
 		}
 	}
@@ -1009,11 +841,11 @@ func buildTimeRangeForStats(startMs, endMs int64) string {
 	return fmt.Sprintf("_time:[%s,%s]", startUTC, endUTC)
 }
 
-// buildSessionFilterForStats 构建多值OR查询条件用于 stats_vector_query
+// buildSessionFilterForStats 构建多值OR查询条件用于 stats_vector_query（同时兼容标准 OTel session.id 与历史 tags.session.id）
 func buildSessionFilterForStats(sessionIds []string) string {
-	var conditions []string
+	conditions := make([]string, 0, len(sessionIds)*2)
 	for _, id := range sessionIds {
-		conditions = append(conditions, fmt.Sprintf(`tags.session.id:="%s"`, id))
+		conditions = append(conditions, fmt.Sprintf(`session.id:="%s"`, id), fmt.Sprintf(`tags.session.id:="%s"`, id))
 	}
 	return strings.Join(conditions, " or ")
 }
@@ -1035,94 +867,67 @@ func (rt *Router) fillSessionCountsByStats(c *gin.Context, sessions map[string]*
 	}
 
 	queries := []countQuery{
-		{fieldName: "count_view", extraCond: `scope.name:="session" tags.session_type:="view"`},
-		{fieldName: "count_action", extraCond: `scope.name:="session" tags.session_type:="action"`},
-		{fieldName: "count_resource", extraCond: `scope.name:="api"`},
-		{fieldName: "count_error", extraCond: `tags.level:~"error"`},
+		{fieldName: "count_view", extraCond: `(event.name:="browser.page_view" or (scope.name:="session" tags.session_type:="view"))`},
+		{fieldName: "count_action", extraCond: `(event.name:="browser.user_interaction" or (scope.name:="session" tags.session_type:="action"))`},
+		{fieldName: "count_resource", extraCond: `(event.name:="browser.http" or event.name:="browser.resource" or scope.name:="api")`},
+		{fieldName: "count_error", extraCond: `(event.name:="exception" or severity:="ERROR" or severity_text:="ERROR" or tags.level:~"error")`},
 	}
 
 	for _, q := range queries {
-		fullQuery := fmt.Sprintf(`%s %s (%s) | stats by (tags.session.id) count() as hitlogs`, baseFilter, q.extraCond, sessionFilter)
-
-		val, err := rt.ObservDataServerClient.FetchLogStat(fullQuery)
-		if err != nil {
-			logger.Errorf("frontendTraceIndex FetchLogStat [%s] error: %v", q.fieldName, err)
-			continue
-		}
-
-		vector, ok := val.(model.Vector)
-		if !ok {
-			logger.Errorf("frontendTraceIndex FetchLogStat [%s] unexpected result type", q.fieldName)
-			continue
-		}
-
-		for _, sample := range vector {
-			sessionId := string(sample.Metric[model.LabelName("tags.session.id")])
-			if sessionId == "" {
+		for _, groupField := range []string{"session.id", "tags.session.id"} {
+			fullQuery := fmt.Sprintf(`%s %s (%s) | stats by (%s) count() as hitlogs`, baseFilter, q.extraCond, sessionFilter, groupField)
+			val, err := rt.ObservDataServerClient.FetchLogStat(fullQuery)
+			if err != nil {
+				logger.Errorf("frontendTraceIndex FetchLogStat [%s/%s] error: %v", q.fieldName, groupField, err)
 				continue
 			}
-			if idx, exists := sessions[sessionId]; exists {
-				count := int(sample.Value)
-				switch q.fieldName {
-				case "count_view":
-					idx.CountView = count
-				case "count_action":
-					idx.CountAction = count
-				case "count_resource":
-					idx.CountResource = count
-				case "count_error":
-					idx.CountError = count
-				}
+			vector, ok := val.(model.Vector)
+			if !ok {
+				continue
 			}
+			applySessionStatsVector(sessions, q.fieldName, vector, groupField)
 		}
 	}
 }
 
 // fillSessionTimeViews 使用少量日志查询填充 duration、start_time、uid、start_view、end_view
 func (rt *Router) fillSessionTimeViews(c *gin.Context, sessions map[string]*FrontendSessionIndex, sessionIds []string, req FrontendTraceIndexRequest, startMs, endMs int64) {
-	var conditions []string
-	for _, id := range sessionIds {
-		conditions = append(conditions, fmt.Sprintf(`tags.session.id:="%s"`, id))
-	}
-	sessionFilter := strings.Join(conditions, " or ")
-
-	// 查询 view 条目
-	viewQuery := fmt.Sprintf(`{service.namespace="%s"} | (%s) | scope.name:="session" tags.session_type:="view"`, req.Namespace, sessionFilter)
+	sessionFilter := buildSessionFilterForStats(sessionIds)
+	streamSelector := fmt.Sprintf(`{service.namespace="%s"}`, req.Namespace)
 	if req.ServiceName != "" {
-		viewQuery = fmt.Sprintf(`%s service.name:="%s"`, viewQuery, req.ServiceName)
+		streamSelector = fmt.Sprintf(`{service.namespace="%s",service.name="%s"}`, req.Namespace, req.ServiceName)
 	}
-	viewParams := netUrl.Values{}
-	viewParams.Add("query", viewQuery)
-	viewParams.Add("offset", "0")
-	viewParams.Add("limit", "1000")
-	viewParams.Add("start", fmt.Sprintf("%d", startMs))
-	viewParams.Add("end", fmt.Sprintf("%d", endMs))
-	viewParams.Add("sortType", "0")
 
-	logger.Infof("frontendTraceIndex view query conditions: %v", viewParams)
+	buildQueryParams := func(query string, limit string, sortType string) netUrl.Values {
+		p := netUrl.Values{}
+		p.Add("query", query)
+		p.Add("offset", "0")
+		p.Add("limit", limit)
+		p.Add("start", fmt.Sprintf("%d", startMs))
+		p.Add("end", fmt.Sprintf("%d", endMs))
+		p.Add("sortType", sortType)
+		return p
+	}
 
-	viewData, err := rt.ObservDataServerClient.FetchWebFluxLogStream("/v1/api_server/log/query", viewParams, c.Request.Context())
+	// 查询 view 条目（兼容标准 OTel browser.page_view 与历史 session/view）
+	viewQuery := fmt.Sprintf(`%s (%s) (event.name:="browser.page_view" or (scope.name:="session" tags.session_type:="view"))`, streamSelector, sessionFilter)
+	viewData, err := rt.ObservDataServerClient.FetchWebFluxLogStream("/v1/api_server/log/query", buildQueryParams(viewQuery, "1000", "0"), c.Request.Context())
 	if err != nil {
 		logger.Errorf("frontendTraceIndex FetchWebFluxLogStream for views error: %v", err)
-		return
 	}
 
 	// 查询 session 元数据条目
-	sessionQuery := fmt.Sprintf(`{service.namespace="%s"} | (%s) | scope.name:="session" tags.session_type:="session"`, req.Namespace, sessionFilter)
-	sessionParams := netUrl.Values{}
-	sessionParams.Add("query", sessionQuery)
-	sessionParams.Add("offset", "0")
-	sessionParams.Add("limit", "500")
-	sessionParams.Add("start", fmt.Sprintf("%d", startMs))
-	sessionParams.Add("end", fmt.Sprintf("%d", endMs))
-	sessionParams.Add("sortType", "0")
-
-	logger.Infof("frontendTraceIndex session metadata query conditions: %v", sessionParams)
-
-	sessionMetaData, err := rt.ObservDataServerClient.FetchWebFluxLogStream("/v1/api_server/log/query", sessionParams, c.Request.Context())
+	sessionQuery := fmt.Sprintf(`%s (%s) (event.name:="session.start" or (scope.name:="session" tags.session_type:="session"))`, streamSelector, sessionFilter)
+	sessionMetaData, err := rt.ObservDataServerClient.FetchWebFluxLogStream("/v1/api_server/log/query", buildQueryParams(sessionQuery, "500", "0"), c.Request.Context())
 	if err != nil {
 		logger.Errorf("frontendTraceIndex FetchWebFluxLogStream for session metadata error: %v", err)
-		return
+	}
+
+	// 查询最新非 pv 事件条目，确保最后一个 API/Action 时间戳纳入总耗时，与详情抽屉一致
+	latestQuery := fmt.Sprintf(`%s (%s) not scope.name:="pv"`, streamSelector, sessionFilter)
+	latestData, err := rt.ObservDataServerClient.FetchWebFluxLogStream("/v1/api_server/log/query", buildQueryParams(latestQuery, "200", "1"), c.Request.Context())
+	if err != nil {
+		logger.Errorf("frontendTraceIndex FetchWebFluxLogStream for latest events error: %v", err)
 	}
 
 	// 解析日志条目
@@ -1137,45 +942,32 @@ func (rt *Router) fillSessionTimeViews(c *gin.Context, sessions map[string]*Fron
 	}
 
 	var allEntries []sessionLogEntry
-
-	for _, ld := range sessionMetaData {
-		logBytes, err := json.Marshal(ld.Log)
-		if err != nil {
-			continue
-		}
-		var item FrontendLogItem
-		if err := json.Unmarshal(logBytes, &item); err != nil {
-			continue
-		}
-		if sid := item.tagString("session.id"); sid != "" {
-			allEntries = append(allEntries, sessionLogEntry{
-				sessionId: sid,
-				time:      item.Time,
-				uid:       item.tagString("uid"),
-				isSession: true,
-			})
-		}
-	}
-
-	for _, ld := range viewData {
-		logBytes, err := json.Marshal(ld.Log)
-		if err != nil {
-			continue
-		}
-		var item FrontendLogItem
-		if err := json.Unmarshal(logBytes, &item); err != nil {
-			continue
-		}
-		if sid := item.tagString("session.id"); sid != "" {
-			allEntries = append(allEntries, sessionLogEntry{
-				sessionId: sid,
-				time:      item.Time,
-				viewId:    item.getViewId(),
-				viewName:  item.getViewName(),
-				isView:    true,
-			})
+	appendLogEntries := func(rows []observe.LogDataResp, isView, isSession bool) {
+		for _, ld := range rows {
+			logBytes, mErr := json.Marshal(ld.Log)
+			if mErr != nil {
+				continue
+			}
+			var item FrontendLogItem
+			if uErr := json.Unmarshal(logBytes, &item); uErr != nil {
+				continue
+			}
+			if sid := item.getSessionId(); sid != "" {
+				allEntries = append(allEntries, sessionLogEntry{
+					sessionId: sid,
+					time:      item.Time,
+					uid:       item.getUid(),
+					viewId:    item.getViewId(),
+					viewName:  item.getViewName(),
+					isView:    isView,
+					isSession: isSession,
+				})
+			}
 		}
 	}
+	appendLogEntries(sessionMetaData, false, true)
+	appendLogEntries(viewData, true, false)
+	appendLogEntries(latestData, false, false)
 
 	// 按 sessionId 分组处理
 	type sessionAggregate struct {

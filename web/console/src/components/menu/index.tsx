@@ -111,18 +111,6 @@ const getMenuList = (t) => {
       ],
     },
     {
-      key: 'resource',
-      icon: <IconFont type='icon-Menu_AlarmManagement' />,
-      activeIcon: <Icon component={menuIcon.AlarmManagement as any} />,
-      label: t('资源管理'),
-      children: [
-        {
-          key: '/resource/subscription',
-          label: t('资源订阅'),
-        },
-      ],
-    },
-    {
       key: 'metric',
       icon: <IconFont type='icon-IndexManagement1' />,
       activeIcon: <Icon component={menuIcon.IndexManagement as any} />,

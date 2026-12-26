@@ -3,6 +3,8 @@ package io.omnitracing.observation.ai.vo.req;
 import io.omnitracing.observation.ai.enums.ChatTypeEnum;
 import lombok.Data;
 
+import java.util.Map;
+
 /**
  * 用户提问请求VO（面向前端，Controller层使用）
  *
@@ -47,6 +49,11 @@ public class ChatRequestVO {
          * 故障id
          */
         private String incidentId;
+
+        /**
+         * 前端当前页面上下文（如 serviceName / namespace / traceId / incidentId / route）
+         */
+        private Map<String, String> pageContext;
     }
 
 

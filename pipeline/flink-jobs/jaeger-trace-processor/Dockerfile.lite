@@ -1,0 +1,6 @@
+FROM eclipse-temurin:17-jre-jammy
+WORKDIR /app
+COPY target/jaeger-trace-processor-*-lite.jar /app/app.jar
+ENV JAVA_OPTS="-Xms24m -Xmx64m -XX:MaxMetaspaceSize=48m -XX:MaxDirectMemorySize=32m -Xss256k -XX:+UseSerialGC"
+EXPOSE 8081
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

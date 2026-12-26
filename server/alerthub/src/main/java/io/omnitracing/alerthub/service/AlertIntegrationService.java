@@ -56,6 +56,9 @@ public abstract class AlertIntegrationService implements InitializingBean {
     private AlertEventService alertEventService;
 
     @Autowired
+    private AlertHubAsyncEsSyncService alertHubAsyncEsSyncService;
+
+    @Autowired
     private EventBus eventBus;
 
     @Autowired
@@ -137,32 +140,15 @@ public abstract class AlertIntegrationService implements InitializingBean {
             if (alertEvent.getLastTime() <= 0L) {
                 alertEvent.setLastTime(startTime);
             }
-            // 告警事件存储
-            AlertEventPO alertEventPO = new AlertEventPO();
-            BeanUtils.copyProperties(alertEvent, alertEventPO);
-            // 事件ID
-            Date now = new Date();
-            alertEventPO.setCreateAt(now);
-            alertEventPO.setUpdateAt(now);
-            alertEventPO.setCreateBy(UserUtil.SYSTEM);
-            alertEventPO.setUpdateBy(UserUtil.SYSTEM);
-            alertEventPO.setLabels(JsonUtils.toString(alertEvent.getLabels()));
-            // 状态
-            SeverityEnum severityEnum = SeverityEnum.getByCode(alertEvent.getSeverity());
-            StatusEnum statusEnum = StatusEnum.getByCode(alertEvent.getStatus());
-            alertEventPO.setSeverity(severityEnum == null ? SeverityEnum.WARNING.getVal() : severityEnum.getVal());
-            alertEventPO.setStatus(statusEnum == null ? StatusEnum.WARNING.getVal() : statusEnum.getVal());
             // 是否是恢复事件
             boolean isRecover = StatusEnum.OK == StatusEnum.getByCode(alertEvent.getStatus());
             alertEvent.setProgress(isRecover ? IncidentProgressEnum.CLOSED.getCode() : IncidentProgressEnum.TRIGGERED.getCode());
             // 先插入alert表
             HisAlertPO hisAlertPO = this.saveOrUpdateAlert(alertEvent);
-            // 获取alertID
-            alertEventPO.setAlertId(hisAlertPO.getAlertId());
-            // 插入event事件表
+            AlertEventPO alertEventPO = buildAlertEventPO(alertEvent, hisAlertPO.getAlertId());
             alertEventService.save(alertEventPO);
+            alertHubAsyncEsSyncService.syncAlertEventAsync(alertEventPO);
             alertEvent.setId(alertEventPO.getId());
-            // 拿到alert表的ID
             alertEvent.setAlertId(hisAlertPO.getAlertId());
             // 告警恢复处理
             if (isRecover) {
@@ -268,6 +254,23 @@ public abstract class AlertIntegrationService implements InitializingBean {
         int parenIdx = serviceName.indexOf('(');
         String normalized = parenIdx >= 0 ? serviceName.substring(0, parenIdx) : serviceName;
         return normalized.trim();
+    }
+
+    private AlertEventPO buildAlertEventPO(AlertEvent alertEvent, String alertId) {
+        AlertEventPO po = new AlertEventPO();
+        BeanUtils.copyProperties(alertEvent, po);
+        Date now = new Date();
+        po.setCreateAt(now);
+        po.setUpdateAt(now);
+        po.setCreateBy(UserUtil.SYSTEM);
+        po.setUpdateBy(UserUtil.SYSTEM);
+        po.setLabels(JsonUtils.toString(alertEvent.getLabels()));
+        SeverityEnum severityEnum = SeverityEnum.getByCode(alertEvent.getSeverity());
+        StatusEnum statusEnum = StatusEnum.getByCode(alertEvent.getStatus());
+        po.setSeverity(severityEnum == null ? SeverityEnum.WARNING.getVal() : severityEnum.getVal());
+        po.setStatus(statusEnum == null ? StatusEnum.WARNING.getVal() : statusEnum.getVal());
+        po.setAlertId(alertId);
+        return po;
     }
 
 }

@@ -44,6 +44,7 @@ func NewFactory() confmap.ProviderFactory {
 
 func newProvider(setting confmap.ProviderSettings) confmap.Provider {
 	watcher.InitWatcher(setting.Logger)
+	InitRuntimeInfo()
 
 	services := GetServices()
 	return &provider{
